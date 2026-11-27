@@ -23,8 +23,9 @@ Construida con arquitectura **Offline-First** (resistencia total a cortes de se�
    - [5.4 Mensajería en Tiempo Real con Adjuntos y Avales](#54-mensajería-en-tiempo-real-con-adjuntos-y-avales)
    - [5.5 Cartografía Vecinal y Delimitación Geoespacial](#55-cartografía-vecinal-y-delimitación-geoespacial)
    - [5.6 Asistente IA (Google Gemini)](#56-asistente-ia-google-gemini)
+   - [5.7 Recursos Críticos Comunitarios](#57-recursos-críticos-comunitarios)
 6. [Motor Offline-First y Resiliencia de Red](#6-motor-offline-first-y-resiliencia-de-red)
-7. [Base de Datos y Migraciones (38 Versiones)](#7-base-de-datos-y-migraciones-38-versiones)
+7. [Base de Datos y Migraciones (39 Versiones)](#7-base-de-datos-y-migraciones-39-versiones)
 8. [Configuración e Instalación Paso a Paso](#8-configuración-e-instalación-paso-a-paso)
 9. [Referencia de la API RESTful (`/api/v1`)](#9-referencia-de-la-api-restful-apiv1)
 10. [Calidad de Código y Pruebas Automatizadas (75 Passing)](#10-calidad-de-código-y-pruebas-automatizadas-75-passing)
@@ -54,12 +55,13 @@ flowchart TD
     UI["Pantallas Expo Router\n(src/app)"]
     RQ["TanStack React Query v5\n+ Zustand Store"]
     SQLite[("Expo SQLite\n(outbox local offline)")]
+    ApiClient["api/client.ts\n(resuelve api_base_url en runtime)"]
     RTClient["Supabase Realtime Client\n(Channels: favors, messages, notifications)"]
   end
 
   subgraph Servidor["Backend API (Node.js + Express + TypeScript)"]
-    Router["Express Router (/api/v1)"]
-    MW["Middlewares\n(requireAuth, rateLimit, errorHandler)"]
+    Router["Express Router (/api y /api/v1)"]
+    MW["Middlewares\n(requireAuth, rateLimit, errorHandler, trust proxy)"]
     Controllers["Controladores REST\n(Zod Validation)"]
     Services["Servicios de Dominio\n(Favor, Emergency, Conversation, AI, Sync)"]
     Geo["Validador Geoespacial\n(Polígono Castilla Ray-Casting)"]
@@ -67,15 +69,18 @@ flowchart TD
 
   subgraph Cloud["Infraestructura Cloud"]
     SupaAuth["Supabase Auth (JWT)"]
-    PostgreSQL[("PostgreSQL 15 con RLS\n(38 migraciones aplicadas)")]
+    PostgreSQL[("PostgreSQL 15 con RLS\n(39 migraciones aplicadas)")]
+    AppConfig[("Tabla app_config\n(api_base_url editable sin recompilar)")]
     SupaStorage["Supabase Storage\n(Bucket: chat-images, avatars)"]
     Gemini["Google Gemini API\n(Asistente de redacción)"]
   end
 
   UI --> RQ
-  RQ -->|HTTP + Bearer JWT| Router
+  RQ --> ApiClient
+  ApiClient -->|lee al arrancar| AppConfig
+  ApiClient -->|HTTP + Bearer JWT\n+ ngrok-skip-browser-warning| Router
   UI <-->|Transacciones locales| SQLite
-  SQLite -->|POST /api/v1/sync| Router
+  SQLite -->|POST /api/v1/sync vía ApiClient| Router
   Router --> MW --> Controllers --> Services
   Services --> Geo
   Services -->|Service Role / User JWT| PostgreSQL
@@ -84,6 +89,8 @@ flowchart TD
   UI <--> SupaAuth
   RTClient <-->|WebSockets postgres_changes| PostgreSQL
 ```
+
+> **Resolución dinámica de la URL del backend:** el APK no lleva la URL del túnel (ngrok/Cloudflare) fija. Al arrancar, `src/api/client.ts` consulta la fila `api_base_url` de la tabla `public.app_config` en Supabase (lectura pública vía RLS) y la usa como base de las peticiones; si falla la consulta, usa `EXPO_PUBLIC_API_URL` o el último valor conocido como respaldo. Esto permite cambiar de túnel o de servidor sin recompilar ni redistribuir la app — solo se actualiza una fila en Supabase.
 
 ---
 
@@ -104,14 +111,18 @@ flowchart TD
 - **Entorno:** Node.js 20+ con TypeScript 5 en modo estricto.
 - **Framework Web:** Express 4.x con arquitectura limpia en capas (Routes -> Middlewares -> Controllers -> Services).
 - **Validación de Datos:** [Zod v4](https://zod.dev/) para contratos de entrada y sanitización tipada en todos los endpoints.
-- **Seguridad:** Helmet (cabeceras HTTP seguras), CORS dinámico, rate limiting en memoria para mensajes (30/min) e IA (5/hora), y sanitización profunda contra inyección de nombres de tablas o columnas en errores de base de datos.
-- **Inteligencia Artificial:** SDK oficial `@google/genai` (Google Gemini 1.5/2.0) para sugerencias de redacción clara y constructiva.
+- **Seguridad:** Helmet (cabeceras HTTP seguras), `trust proxy` para túneles ngrok/Cloudflare, CORS dinámico (incluye `ngrok-skip-browser-warning`), rate limiting por IP a nivel de Express (1500 peticiones/15min general, 200 escrituras/15min) además de límites de dominio en memoria para mensajes de chat (15/min) e IA (5/hora), y sanitización profunda contra inyección de nombres de tablas o columnas en errores de base de datos.
+- **Inteligencia Artificial:** Llamadas HTTP directas (`fetch`) al endpoint REST `generateContent` de Google Gemini (modelo configurable vía `GEMINI_MODEL`, por defecto `gemini-3.1-flash-lite`), sin SDK adicional, para sugerencias de redacción clara y constructiva.
+- **Documentación API:** `swagger-jsdoc` + `swagger-ui-express` sirviendo specs OpenAPI interactivas en `/api/docs`.
+- **Logging:** `winston` para logs estructurados del servidor y `morgan` para logging HTTP por request.
 - **Pruebas:** Node.js native test runner (`tsx --test`) con **75 pruebas unitarias e integradas automatizadas**.
 
 ### Base de Datos & Tiempo Real
 - **Plataforma:** [Supabase](https://supabase.com/) (PostgreSQL 15 gestionado).
 - **Seguridad de Datos:** Row Level Security (RLS) en todas las tablas públicas con políticas para lectura contextual, creación y roles autorizados.
 - **Tiempo Real:** Canales WebSockets (`supabase_realtime`) para publicaciones de favores, mensajes de chat y avisos.
+- **Configuración Remota:** Tabla `app_config` (migración `0039`) con lectura pública vía RLS, usada por el frontend para resolver la URL del backend en tiempo de ejecución sin recompilar el APK.
+- **Aprovisionamiento de Esquema:** Conexión directa vía `pg` (driver PostgreSQL) para `backend/scripts/reset-db.ts`, que aplica las 39 migraciones en bloque sobre una base de Supabase vacía (uso: `npm run reset-db`, requiere `DATABASE_URL` del *Session pooler*).
 
 ---
 
@@ -127,13 +138,17 @@ barrio-front/
 ├── assets/                        # Recursos de marca (logos, splash, favicon)
 ├── src/                           # Código fuente del Frontend
 │   ├── api/
-│   │   ├── client.ts              # Cliente Fetch/HTTP con inyección de Bearer JWT
+│   │   ├── client.ts              # Cliente Fetch/HTTP: resuelve api_base_url, inyecta Bearer JWT y reintenta tras refresh
 │   │   └── endpoints.ts           # Funciones de consumo REST fuertemente tipadas
+│   ├── lib/
+│   │   ├── supabase.ts            # Cliente Supabase (Auth + Realtime + Storage) configurado con SecureStore
+│   │   └── queryClient.ts         # Instancia y configuración de TanStack React Query
 │   ├── app/                       # Pantallas y rutas de la aplicación (Expo Router)
 │   │   ├── _layout.tsx            # Root layout: carga de fuentes, sesión, listeners de red y toast
+│   │   ├── index.tsx              # Splash animado (logo por capas) + redirect a welcome/inicio según sesión
 │   │   ├── welcome.tsx            # Tutorial interactivo de bienvenida (3 pasos)
 │   │   ├── register.tsx           # Login / Registro compacto adaptado a teclado móvil
-│   │   ├── ubicacion.tsx          # Selector de domicilio en mapa con autocompletado
+│   │   ├── ubicacion.tsx          # Selector de domicilio en mapa con autocompletado y validación de perímetro
 │   │   ├── emergencia.tsx         # Tablero humanitario, coordinación de rescate y directorio SOS
 │   │   ├── reportar.tsx           # Formulario geolocalizado de vecino en riesgo (anónimo y offline)
 │   │   ├── avisos.tsx             # Bandeja de notificaciones en tiempo real
@@ -157,30 +172,60 @@ barrio-front/
 │   │   ├── AgregarOficioModal.tsx # Formulario modal para registrar oficios desde cualquier vista
 │   │   ├── AppButton.tsx          # Botón accesible con variantes y spinner bloqueante
 │   │   ├── AppModal.tsx           # Modal universal compatible con Web (fixed overlay) y móvil
-│   │   ├── BarrioMap.tsx / .web   # Visor de mapa con soporte multiplataforma
+│   │   ├── BarrioMap.tsx / .web   # Visor de mapa general con soporte multiplataforma
+│   │   ├── MapPicker.tsx / .web   # Selector de punto en mapa (ubicación, reportes) multiplataforma
+│   │   ├── mapHtml.ts             # Plantilla HTML/Leaflet compartida por los visores de mapa en WebView
+│   │   ├── Card.tsx               # Contenedor base con estilos de tarjeta reutilizables
+│   │   ├── Chip.tsx                # Etiqueta seleccionable (filtros, categorías)
 │   │   ├── ChatFab.tsx            # Botón flotante desplegable con accesos a publicar y chats
+│   │   ├── EmergencyButton.tsx    # Botón de activación/acceso rápido al Modo Emergencia
+│   │   ├── EmergencyFab.tsx       # Burbuja flotante de emergencia visible en toda la app
+│   │   ├── EmptyState.tsx         # Estado vacío ilustrado para listas sin resultados
 │   │   ├── FadeInView.tsx         # Animación de entrada escalonada para listas
 │   │   ├── FavorCard.tsx          # Tarjeta de ayuda comunitaria con badges semánticos
+│   │   ├── logoCapas.ts           # Definición de capas/coordenadas del logo animado (splash)
+│   │   ├── NotificationHost.tsx   # Orquestador que escucha Realtime y despacha toasts globales
 │   │   ├── NotificationToast.tsx  # Alertas emergentes en tiempo real
+│   │   ├── OtroInput.tsx          # Campo de texto libre para la opción "otros" en selects
 │   │   ├── PaginationControls.tsx # Paginación universal unificada para listas
 │   │   ├── ProfessionalCard.tsx   # Tarjeta de oficio con métricas de distancia y avales
-│   │   └── Screen.tsx             # Wrapper de pantalla con control de safe area y teclado
-│   ├── hooks/                     # Custom hooks para datos, realtime y diseño
-│   ├── offline/                   # Motor SQLite y orquestador de sincronización outbox
-│   ├── store/                     # Estado global en Zustand (usuario, zona, sesión)
+│   │   ├── Screen.tsx             # Wrapper de pantalla con control de safe area y teclado
+│   │   ├── SectionHeader.tsx      # Encabezado de sección reutilizable
+│   │   ├── SkeletonFavores.tsx / SkeletonOficios.tsx # Placeholders de carga por lista
+│   │   ├── StatusBanner.tsx       # Banner de estado (sin conexión, error, info)
+│   │   ├── ToggleRow.tsx          # Fila de interruptor (switch) con etiqueta
+│   │   ├── UrgencyBadge.tsx       # Insignia visual de nivel de urgencia de un favor
+│   │   └── ValidationBadge.tsx    # Insignia de "Validado por vecinos"
+│   ├── hooks/
+│   │   ├── data/                  # Hooks de datos por dominio (React Query): favores, oficios, chat,
+│   │   │   │                      #   emergencia, avisos, ubicación, mappers y helpers compartidos
+│   │   ├── useData.ts             # Agregador/fábrica de hooks de datos
+│   │   ├── useFavorRealtime.ts    # Suscripción Realtime a cambios de favores
+│   │   ├── useNotificationsRealtime.ts # Suscripción Realtime a notificaciones
+│   │   └── usePalette.ts          # Paleta de colores adaptativa (modo día a día / emergencia)
+│   ├── offline/                   # Motor SQLite (db.ts) y orquestador de sincronización outbox (outbox.ts, sync.ts)
+│   ├── store/                     # Estado global en Zustand (usuario, zona, sesión) con persistencia
 │   ├── theme/                     # Tokens de diseño (colores, fuentes Outfit/Fraunces/Instrument Sans)
-│   └── utils/                     # Algoritmos geoespaciales, autocompletado de Castilla y loggers
+│   ├── i18n/                      # Diccionarios de etiquetas (labels.ts) e iconos (icons.ts) en español
+│   ├── types/                     # Tipos de dominio compartidos (enums.ts, models.ts, index.ts)
+│   ├── features/                  # Estilos específicos por pantalla compleja (mapa/, perfil/)
+│   └── utils/                     # Geoespacial (geo, castillaOutline, castillaAddresses, location),
+│                                   #   matching de favores, notificaciones, share, tiempo, uuid y logger
 ├── backend/                       # API RESTful en Node.js + Express + TypeScript
 │   ├── src/
-│   │   ├── app.ts                 # Configuración de Express, middlewares y Swagger UI
+│   │   ├── app.ts                 # Configuración de Express, CORS, trust proxy, rate limiting y Swagger UI
 │   │   ├── server.ts              # Servidor HTTP con apagado ordenado (graceful shutdown)
+│   │   ├── config/                # env.ts (Zod), supabase.ts (cliente admin) y swagger.ts (spec OpenAPI)
+│   │   ├── routes/                # Definición de rutas Express por módulo + index.ts agregador
 │   │   ├── controllers/           # Controladores REST con validación Zod
-│   │   ├── services/              # Lógica de negocio (favores, conversaciones, emergencias, IA)
+│   │   ├── services/              # Lógica de negocio (favores, conversaciones, emergencias, IA, sync)
 │   │   ├── middlewares/           # Autenticación JWT, verificación de ban y manejo de errores
-│   │   └── utils/                 # Validadores Zod, contorno geográfico de Castilla y logger
-│   └── scripts/                   # Seeds de prueba y datos de demostración
+│   │   ├── types/                 # Tipos generados de Supabase (database.types.ts) y ambientales (express.d.ts)
+│   │   └── utils/                 # Validadores Zod, contorno geográfico de Castilla, caché de auth y logger
+│   └── scripts/                   # seed-auth.ts / seed-20-oficios.ts (datos demo) y reset-db.ts (reaplica
+│                                   #   las 39 migraciones sobre una base vacía vía conexión directa `pg`)
 └── supabase/
-    └── migrations/                # 38 migraciones SQL incrementales
+    └── migrations/                # 39 migraciones SQL incrementales
 ```
 
 ---
@@ -223,6 +268,10 @@ barrio-front/
 - **Sugerencias Asistidas:** Integración con la API de Google Gemini en el backend para ayudar a los vecinos a redactar títulos y descripciones claras, concisas y respetuosas.
 - **Límites de Uso:** Control estricto de cuota (máximo 5 sugerencias por hora por vecino) para prevenir abusos.
 
+### 5.7 Recursos Críticos Comunitarios
+- **Stock Compartido por Zona:** Endpoint `/resources` (tabla `critical_resources`) para publicar y consultar recursos críticos disponibles u ofrecidos en el sector (agua, alimentos, medicinas, combustible, etc.), filtrable por tipo (`kind`).
+- **Aislamiento por Zona:** El backend resuelve siempre la zona real del usuario autenticado para listar y publicar, ignorando cualquier `zone_id` enviado desde el cliente.
+
 ---
 
 ## 6. Motor Offline-First y Resiliencia de Red
@@ -236,7 +285,7 @@ En situaciones de desastre o mala conectividad móvil, Barrio continúa funciona
 
 ---
 
-## 7. Base de Datos y Migraciones (38 Versiones)
+## 7. Base de Datos y Migraciones (39 Versiones)
 
 El esquema de PostgreSQL en Supabase está versionado cronológicamente en `supabase/migrations/`:
 
@@ -280,6 +329,7 @@ El esquema de PostgreSQL en Supabase está versionado cronológicamente en `supa
 | `0036` | `0036_reportes_escalamiento.sql` | Escalamiento automático de reportes no atendidos tras 15 minutos (`escalated_at`). |
 | `0037` | `0037_reporte_quien_y_donde.sql` | Campos explícitos `affected_name` y `location_detail` para ubicación y vecino afectado. |
 | `0038` | `0038_reportes_limite_y_cierre.sql` | Control de tasa anti-spam en reportes y permisos de cierre para el autor y comité vecinal. |
+| `0039` | `0039_app_config_api_url.sql` | Tabla `app_config` (clave/valor) con RLS de lectura pública; permite resolver `api_base_url` desde el cliente sin recompilar el APK. |
 
 ---
 
@@ -304,6 +354,7 @@ EXPO_PUBLIC_SUPABASE_URL=https://<tu-proyecto>.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=<tu-anon-key>
 EXPO_PUBLIC_API_URL=http://localhost:3001/api/v1
 ```
+> Esta URL es solo el valor de **respaldo** inicial: en producción, la app sobreescribe `EXPO_PUBLIC_API_URL` en tiempo de ejecución con la fila `api_base_url` de la tabla `public.app_config` en Supabase (ver sección 2 y migración `0039`).
 
 ### 2. Configurar e Iniciar Backend
 ```bash
@@ -344,6 +395,14 @@ Si se desea exponer el backend local hacia internet para pruebas móviles con da
 Desde el directorio `backend/`:
 ```bash
 npm run seed              # Crea usuarios vecinos de demostración
+npx tsx scripts/seed-20-oficios.ts  # Carga 20 oficios de ejemplo adicionales
+```
+
+#### Reaplicar el Esquema Completo en una Base Nueva (Opcional)
+Si se parte de un proyecto Supabase **vacío**, en vez de aplicar las 39 migraciones una por una se puede usar:
+```bash
+cd backend
+npm run reset-db          # Requiere DATABASE_URL (Supabase > Connect > Session pooler) en backend/.env
 ```
 
 ### 4. Iniciar la Aplicación
@@ -359,45 +418,58 @@ npx expo start
 
 ## 9. Referencia de la API RESTful (`/api/v1`)
 
+> La tabla refleja las rutas **reales** registradas en `backend/src/routes/` (montadas tanto en `/api` como en `/api/v1`), no nombres idealizados. Donde el backend expone una ruta que la app móvil todavía no consume, se indica como *"sin uso actual en la app"*.
+
 | Módulo | Método y Ruta | Descripción | Seguridad |
 | --- | --- | --- | --- |
 | **Salud** | `GET /health` | Estado del servicio y conexión a Supabase | Pública |
-| **Zonas** | `GET /zones` | Catálogo de sectores y límites territoriales | Pública |
-| **Perfil** | `GET /profiles/me` | Obtiene el perfil completo del usuario autenticado | Bearer JWT |
-| **Perfil** | `PATCH /profiles/me/location` | Actualiza la ubicación del usuario (valida perímetro de Castilla) | Bearer JWT |
-| **Oficios** | `GET /profiles/oficios` | Lista de categorías de oficios disponibles | Pública |
-| **Oficios** | `GET /profiles?zone_id=&category=` | Directorio de profesionales por zona y oficio | Pública |
-| **Oficios** | `GET /profiles/:id` | Ficha detallada de un profesional con métricas | Pública |
-| **Oficios** | `POST /profiles` | Registrar o editar un oficio personal | Bearer JWT |
-| **Oficios** | `DELETE /profiles/:id` | Eliminar un oficio registrado | Bearer JWT |
+| **Zonas** | `GET /zones` | Catálogo de sectores y límites territoriales, usado antes del registro | Pública |
+| **Oficios** | `GET /profiles/oficios` | Catálogo de categorías de oficios disponibles | Pública |
+| **Oficios** | `GET /profiles?zone_id=&category=` | Directorio de profesionales por zona y oficio | Bearer JWT |
+| **Oficios** | `GET /profiles/:id` | Ficha detallada de un profesional con métricas | Bearer JWT |
+| **Oficios** | `POST /profiles` | Registrar o editar el oficio propio del usuario autenticado | Bearer JWT |
+| **Oficios** | `PATCH /profiles/me/location` | Actualiza la ubicación guardada del usuario (valida perímetro de Castilla) | Bearer JWT |
+| **Oficios** | `DELETE /profiles/:id` | Eliminar un oficio propio registrado | Bearer JWT |
+| **Oficios** | `POST /profiles/:id/contact` | Iniciar o retomar el chat directo con un oficio | Bearer JWT |
+| **Oficios** | `POST /profiles/suggest-description` | Sugerencia de descripción con Google Gemini (máx. 5/hora) | Bearer JWT |
 | **Avales** | `POST /profiles/:id/vouch` | Otorgar visto bueno vecinal a un oficio | Bearer JWT |
-| **Avales** | `DELETE /profiles/:id/vouch` | Retirar visto bueno vecinal | Bearer JWT |
 | **Avales** | `GET /profiles/:id/vouch/status` | Verifica si el usuario ya avaló al profesional | Bearer JWT |
-| **Favores** | `GET /favores` | Listado de favores (`zone_id`, `type`, `intent`, `mine: true/false`, paginado) | Bearer JWT |
-| **Favores** | `GET /favores/:id` | Detalle completo de un favor o pedido | Bearer JWT |
-| **Favores** | `POST /favores` | Publicar nuevo favor (solicitud u oferta) | Bearer JWT |
-| **Favores** | `PATCH /favores/:id` | Editar título, categoría o cerrar favor | Bearer JWT |
-| **Favores** | `DELETE /favores/:id` | Desactivar (soft-delete) favor propio | Bearer JWT |
-| **Favores** | `POST /favores/:id/interest` | Mostrar interés e iniciar chat con el autor | Bearer JWT |
-| **Favores** | `POST /favores/:id/report` | Reportar publicación inapropiada (oculta a los 3 reportes) | Bearer JWT |
-| **Chat** | `GET /conversations` | Lista de chats activos del vecino | Bearer JWT |
+| **Avales** | `DELETE /profiles/:id/vouch` | Retirar visto bueno vecinal (backend listo, sin uso actual en la app) | Bearer JWT |
+| **Favores** | `GET /favors` | Listado de favores (`zone_id`, `type`, `intent`, `mine: true/false`, paginado) | Bearer JWT |
+| **Favores** | `GET /favors/:id` | Detalle completo de un favor o pedido | Bearer JWT |
+| **Favores** | `POST /favors` | Publicar nuevo favor (solicitud u oferta) | Bearer JWT |
+| **Favores** | `PATCH /favors/:id` | Editar título, categoría, estado o asignación (sin tocar moderación) | Bearer JWT |
+| **Favores** | `DELETE /favors/:id` | Desactivar (soft-delete) favor propio | Bearer JWT |
+| **Favores** | `POST /favors/:id/interest` | Mostrar interés e iniciar chat con el autor | Bearer JWT |
+| **Favores** | `POST /favors/:id/report` | Reportar publicación inapropiada (oculta a los 3 reportes) | Bearer JWT |
+| **Chat** | `GET /conversations` | Lista de chats activos del vecino (filtrable por `favor_id`) | Bearer JWT |
 | **Chat** | `GET /conversations/:id` | Detalle de conversación y participantes | Bearer JWT |
-| **Chat** | `GET /conversations/:id/messages` | Historial cronológico de mensajes | Bearer JWT |
-| **Chat** | `POST /conversations/:id/messages` | Enviar mensaje de texto y/o URLs de fotos | Bearer JWT |
-| **Avisos** | `GET /notifications` | Listar notificaciones del vecino | Bearer JWT |
+| **Chat** | `PATCH /conversations/:id` | Silenciar (`muted`) o cerrar (`closed`) la conversación | Bearer JWT |
+| **Chat** | `GET /conversations/:id/messages` | Historial cronológico de mensajes (marca como leídos los del otro vecino) | Bearer JWT |
+| **Chat** | `POST /conversations/:id/messages` | Enviar mensaje de texto y/o URLs de fotos (máx. 1000 car., 15/min) | Bearer JWT |
+| **Chat** | `POST /conversations/:id/block` | Bloquear al otro vecino y cerrar conversaciones abiertas entre ambos | Bearer JWT |
+| **Chat** | `DELETE /conversations/:id/block` | Desbloquear al otro vecino | Bearer JWT |
+| **Chat** | `POST /conversations/:id/report` | Reportar al otro vecino del chat para moderación | Bearer JWT |
+| **Avisos** | `GET /notifications` | Listar notificaciones del vecino (`limit`, `offset`, `unread`) | Bearer JWT |
+| **Avisos** | `GET /notifications/unread-count` | Cantidad de notificaciones sin leer | Bearer JWT |
 | **Avisos** | `PATCH /notifications/:id/read` | Marcar aviso como leído | Bearer JWT |
 | **Avisos** | `DELETE /notifications/:id` | Eliminar notificación individual | Bearer JWT |
 | **Avisos** | `DELETE /notifications/read` | Limpiar todas las notificaciones leídas | Bearer JWT |
-| **Emergencia** | `GET /emergency/state` | Estado actual de alerta barrial | Pública |
-| **Emergencia** | `GET /emergency/services` | Directorio de números de auxilio rápido | Pública |
-| **Emergencia** | `GET /emergency/reports` | Listado de alertas humanitarias activas (TTL 6h) | Pública |
-| **Emergencia** | `POST /emergency/reports` | Crear reporte de persona vulnerable (redondeo ~111m) | Bearer JWT |
-| **Emergencia** | `POST /emergency/reports/:id/attend` | Sumarse como voluntario para socorrer al vecino | Bearer JWT |
-| **Emergencia** | `DELETE /emergency/reports/:id/attend`| Dejar de acudir al reporte de auxilio | Bearer JWT |
-| **Emergencia** | `POST /emergency/reports/:id/backup` | Solicitar refuerzo a la comunidad tras 5 min | Bearer JWT |
-| **Emergencia** | `PATCH /emergency/reports/:id/resolve`| Marcar reporte de vulnerabilidad como resuelto | Bearer JWT |
-| **Asistente IA** | `POST /ai/suggest` | Sugerencias de redacción clara con Google Gemini | Bearer JWT |
-| **Sync Offline**| `POST /sync` | Procesa lotes de operaciones SQLite con idempotencia | Bearer JWT |
+| **Emergencia** | `GET /emergency?zone_id=` | Estado actual de alerta barrial (activa/inactiva) | Bearer JWT |
+| **Emergencia** | `GET /emergency/services?zone_id=` | Directorio de números y entidades de auxilio rápido | Bearer JWT |
+| **Emergencia** | `POST /emergency/activate` / `POST /emergency/deactivate` | Activa/desactiva la alerta barrial (requiere `emergency_role=true`; backend listo, sin uso actual en la app) | Bearer JWT |
+| **Emergencia** | `GET /emergency/reports?limit=&offset=` | Listado de alertas humanitarias activas (TTL 6h) | Bearer JWT |
+| **Emergencia** | `POST /emergency/reports` | Crear reporte de persona vulnerable (redondeo ~111m, opción anónima) | Bearer JWT |
+| **Emergencia** | `POST /emergency/reports/:id/attend` | Sumarse como voluntario para socorrer al vecino ("Voy a ayudar") | Bearer JWT |
+| **Emergencia** | `DELETE /emergency/reports/:id/attend` | Dejar de acudir al reporte de auxilio | Bearer JWT |
+| **Emergencia** | `POST /emergency/reports/:id/request-help` | Solicitar refuerzo a la zona (1 vez cada 5 min, solo quien ya acude) | Bearer JWT |
+| **Emergencia** | `PATCH /emergency/reports/:id/resolve` | Marcar reporte de vulnerabilidad como resuelto | Bearer JWT |
+| **Recursos Críticos** | `GET /resources?kind=` | Stock comunitario abierto por zona (agua, alimentos, medicinas, etc.) | Bearer JWT |
+| **Recursos Críticos** | `POST /resources` | Publicar un recurso crítico disponible u ofrecido en la zona | Bearer JWT |
+| **Reportes (legacy)** | `GET /reports` · `POST /reports` | Módulo heredado de reportes de vulnerabilidad previo a `/emergency/reports`; backend activo, sin consumo actual desde la app | Bearer JWT |
+| **Sync Offline**| `POST /sync` | Procesa lotes de operaciones SQLite con idempotencia por `client_id` | Bearer JWT |
+
+> Documentación interactiva (OpenAPI/Swagger) de todas las rutas: `http://localhost:3001/api/docs` con el backend corriendo. Ver también `API_ENDPOINTS.md` en la raíz del repositorio para el detalle de payloads y respuestas.
 
 ---
 
