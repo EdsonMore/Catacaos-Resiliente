@@ -1,5 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { ApiError } from '@/api/client';
 import { sendSyncBatch } from '@/api/endpoints';
 import { queryClient } from '@/lib/queryClient';
@@ -91,11 +92,21 @@ export function useOfflineSync() {
       if (cameOnline || loggedIn) void flushOutbox();
     });
 
+    // En una inundación la señal va y viene sin que NetInfo siempre lo note (red "conectada" pero sin
+    // salida, servidor caído): se reintenta cada minuto y al volver la app a primer plano.
+    // flushOutbox no hace nada si la cola está vacía o ya hay un envío en curso.
+    const timer = setInterval(() => void flushOutbox(), 60_000);
+    const appState = AppState.addEventListener('change', (status) => {
+      if (status === 'active') void flushOutbox();
+    });
+
     void flushOutbox();
 
     return () => {
       unsubNetInfo();
       unsubStore();
+      clearInterval(timer);
+      appState.remove();
     };
   }, []);
 }

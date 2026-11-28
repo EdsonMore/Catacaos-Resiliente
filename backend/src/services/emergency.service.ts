@@ -164,6 +164,10 @@ export class EmergencyService {
         is_anonymous: Boolean(dto.is_anonymous),
         affected_name: dto.affected_name || null,
         location_detail: dto.location_detail || null,
+        category: dto.category ?? 'otro',
+        // El nivel de agua solo tiene sentido en una calle inundada.
+        water_level: dto.category === 'calle_inundada' ? (dto.water_level ?? null) : null,
+        reported_at: dto.reported_at ?? null,
       })
       .select()
       .single();

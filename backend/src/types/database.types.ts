@@ -50,6 +50,16 @@ export type ResourceType =
   | 'otro';
 export type ResourceKind = 'pedido' | 'oferta';
 export type ReportStatus = 'activo' | 'resuelto' | 'oculto';
+export type ReportCategory =
+  | 'persona_atrapada'
+  | 'vivienda_riesgo'
+  | 'calle_inundada'
+  | 'desague_colapsado'
+  | 'sin_agua'
+  | 'otro';
+export type WaterLevel = 'bajo_rodilla' | 'rodilla' | 'cintura' | 'pecho';
+export type AlertLevel = 'amarillo' | 'naranja' | 'rojo';
+export type ShelterStatus = 'abierto' | 'lleno' | 'cerrado';
 export type ReportReason =
   | 'spam'
   | 'contenido_inapropiado'
@@ -79,6 +89,7 @@ export interface Database {
           city: string;
           center_lat: number | null;
           center_lng: number | null;
+          boundary: [number, number][] | null;
           created_at: string;
           updated_at: string;
         };
@@ -88,6 +99,7 @@ export interface Database {
           city: string;
           center_lat?: number | null;
           center_lng?: number | null;
+          boundary?: [number, number][] | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -97,6 +109,7 @@ export interface Database {
           city?: string;
           center_lat?: number | null;
           center_lng?: number | null;
+          boundary?: [number, number][] | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -659,6 +672,9 @@ export interface Database {
           affected_name: string | null;
           location_detail: string | null;
           escalated_at: string | null;
+          category: ReportCategory;
+          water_level: WaterLevel | null;
+          reported_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -679,6 +695,9 @@ export interface Database {
           affected_name?: string | null;
           location_detail?: string | null;
           escalated_at?: string | null;
+          category?: ReportCategory;
+          water_level?: WaterLevel | null;
+          reported_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -699,6 +718,9 @@ export interface Database {
           affected_name?: string | null;
           location_detail?: string | null;
           escalated_at?: string | null;
+          category?: ReportCategory;
+          water_level?: WaterLevel | null;
+          reported_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1045,6 +1067,82 @@ export interface Database {
         ];
       };
 
+      weather_alerts: {
+        Row: {
+          id: string;
+          zone_id: string | null;
+          level: AlertLevel;
+          title: string;
+          description: string | null;
+          source: string;
+          source_url: string | null;
+          valid_from: string;
+          valid_until: string;
+          created_by_user_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          zone_id?: string | null;
+          level: AlertLevel;
+          title: string;
+          description?: string | null;
+          source?: string;
+          source_url?: string | null;
+          valid_from?: string;
+          valid_until: string;
+          created_by_user_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          level?: AlertLevel;
+          title?: string;
+          description?: string | null;
+          valid_until?: string;
+        };
+        Relationships: [];
+      };
+
+      shelters: {
+        Row: {
+          id: string;
+          zone_id: string;
+          name: string;
+          address: string | null;
+          lat: number;
+          lng: number;
+          capacity: number | null;
+          occupancy: number;
+          status: ShelterStatus;
+          services: string[];
+          phone: string | null;
+          is_simulated: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          zone_id: string;
+          name: string;
+          address?: string | null;
+          lat: number;
+          lng: number;
+          capacity?: number | null;
+          occupancy?: number;
+          status?: ShelterStatus;
+          services?: string[];
+          phone?: string | null;
+          is_simulated?: boolean;
+        };
+        Update: {
+          occupancy?: number;
+          status?: ShelterStatus;
+          capacity?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
       push_tokens: {
         Row: {
           id: string;
@@ -1200,6 +1298,10 @@ export interface Database {
       [_ in never]: never;
     };
     Functions: {
+      fn_zona_por_ubicacion: {
+        Args: { p_lat: number; p_lng: number };
+        Returns: string | null;
+      };
       fn_atender_reporte: {
         Args: { p_report_id: string; p_user_id: string };
         Returns: { report_id: string; responders_count: number }[];

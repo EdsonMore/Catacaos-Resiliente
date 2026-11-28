@@ -10,8 +10,7 @@ import { Screen } from '@/components/Screen';
 import { reverseGeocodeCoords, useMySavedLocation, useSaveMyLocation } from '@/hooks/useData';
 import { usePalette } from '@/hooks/usePalette';
 import { colors, fonts, radius, spacing } from '@/theme';
-import { CASTILLA_CENTER, type Coords, isWithinCastilla, roundForReport } from '@/utils/geo';
-import { CASTILLA_OUTLINE } from '@/utils/castillaOutline';
+import { DEFAULT_CENTER, PRIMARY_AREA, type Coords, isWithinServiceArea, roundForReport } from '@/utils/geo';
 
 function formatPlace(place: Location.LocationGeocodedAddress | undefined) {
   if (!place) return '';
@@ -22,7 +21,7 @@ function formatPlace(place: Location.LocationGeocodedAddress | undefined) {
 
 async function resolveAddress(c: Coords): Promise<string> {
   const fromOsm = await reverseGeocodeCoords(c);
-  if (fromOsm && !fromOsm.startsWith('Castilla, Piura (')) {
+  if (fromOsm && !fromOsm.startsWith('Catacaos, Piura (')) {
     return fromOsm;
   }
   try {
@@ -42,7 +41,7 @@ export default function Ubicacion() {
   const saveLocation = useSaveMyLocation();
 
   const [coords, setCoords] = useState<Coords>(() =>
-    savedLocation ? { lat: savedLocation.lat, lng: savedLocation.lng } : CASTILLA_CENTER
+    savedLocation ? { lat: savedLocation.lat, lng: savedLocation.lng } : DEFAULT_CENTER
   );
   const [direccion, setDireccion] = useState<string>(() => savedLocation?.address ?? '');
   const [buscando, setBuscando] = useState(false);
@@ -77,7 +76,7 @@ export default function Ubicacion() {
     if (!loadingSaved) {
       hydratedFromDbRef.current = true;
       let cancelado = false;
-      resolveAddress(CASTILLA_CENTER).then((texto) => {
+      resolveAddress(DEFAULT_CENTER).then((texto) => {
         if (!cancelado && texto) {
           setDireccion((prev) => prev || texto);
         }
@@ -91,8 +90,8 @@ export default function Ubicacion() {
   const onMapChange = useCallback(
     (c: Coords) => {
       hydratedFromDbRef.current = true;
-      if (!isWithinCastilla(c)) {
-        setErrorMsg('Tu ubicación debe estar dentro del distrito de Castilla.');
+      if (!isWithinServiceArea(c)) {
+        setErrorMsg('Tu ubicación debe estar dentro de Catacaos (o de otro distrito atendido).');
         mapRef.current?.revertPoint(coords);
         return;
       }
@@ -114,8 +113,8 @@ export default function Ubicacion() {
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      if (!isWithinCastilla(c)) {
-        setErrorMsg('Tu GPS está fuera del distrito de Castilla. Toca el mapa dentro de la zona marcada.');
+      if (!isWithinServiceArea(c)) {
+        setErrorMsg('Tu GPS está fuera de Catacaos. Toca el mapa dentro de la zona marcada.');
         return;
       }
       hydratedFromDbRef.current = true;
@@ -176,7 +175,7 @@ export default function Ubicacion() {
         ref={mapRef}
         initial={coords}
         height={320}
-        outline={CASTILLA_OUTLINE}
+        outline={PRIMARY_AREA.outline}
         maxZoom={18}
         onChange={onMapChange}
       />

@@ -377,6 +377,34 @@ export const deactivateEmergencySchema = z.object({
 });
 export type DeactivateEmergencyDTO = z.infer<typeof deactivateEmergencySchema>;
 
+// Mismos valores que los CHECK de vulnerability_reports (migración 0040).
+export const reportCategorySchema = z.enum([
+  'persona_atrapada',
+  'vivienda_riesgo',
+  'calle_inundada',
+  'desague_colapsado',
+  'sin_agua',
+  'otro',
+]);
+export const waterLevelSchema = z.enum(['bajo_rodilla', 'rodilla', 'cintura', 'pecho']);
+
+export const createWeatherAlertSchema = z.object({
+  level: z.enum(['amarillo', 'naranja', 'rojo']),
+  title: z.string().trim().min(5).max(140),
+  description: z.string().trim().max(1000).nullable().optional(),
+  source: z.string().trim().max(60).default('SENAMHI'),
+  source_url: z.string().url().max(300).nullable().optional(),
+  valid_until: z.string().datetime({ offset: true }),
+  // true = para toda la región (solo admin); false = para la zona de quien la publica.
+  regional: z.boolean().default(false),
+});
+export type CreateWeatherAlertDTO = z.infer<typeof createWeatherAlertSchema>;
+
+export const pushTokenSchema = z.object({
+  token: z.string().trim().min(10).max(200),
+  platform: z.enum(['ios', 'android']),
+});
+
 export const createEmergencyReportSchema = z.object({
   zone_id: z.string().uuid('zone_id debe ser un UUID válido').nullable().optional(),
   lat: latitudeSchema.nullable().optional(),
@@ -388,6 +416,10 @@ export const createEmergencyReportSchema = z.object({
   is_anonymous: z.boolean().default(false),
   affected_name: z.string().trim().max(100).nullable().optional(),
   location_detail: z.string().trim().max(200).nullable().optional(),
+  category: reportCategorySchema.optional(),
+  water_level: waterLevelSchema.nullable().optional(),
+  // Hora en que el vecino lo capturó (reportes guardados sin señal). La base la acota a las últimas 6 h.
+  reported_at: z.string().datetime({ offset: true }).nullable().optional(),
 });
 export type CreateEmergencyReportDTO = z.infer<typeof createEmergencyReportSchema>;
 

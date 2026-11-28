@@ -332,3 +332,20 @@ Diseñado para procesar operaciones almacenadas en SQLite/WatermelonDB/AsyncStor
    * `401 Unauthorized`: Redirigir al usuario al login para refrescar sesión.
    * `403 Forbidden`: Indicar visualmente que la acción requiere permisos especiales (ej: rol de emergencia).
    * `400 Bad Request`: Mostrar al usuario los detalles de validación contenidos en el campo `"error"`.
+
+
+---
+
+## 🌧️ Catacaos-Resiliente (migración 0040)
+
+| Método | Ruta | Quién | Qué hace |
+|---|---|---|---|
+| `GET` | `/api/alerts` | vecino | Alertas tempranas vigentes de su zona y regionales, la más grave primero |
+| `POST` | `/api/alerts` | comité / admin | Publica un aviso SENAMHI `{ level: amarillo\|naranja\|rojo, title, description?, source?, valid_until, regional? }`. Naranja y roja avisan en la app y mandan push a la zona |
+| `GET` | `/api/shelters` | vecino | Albergues de su zona (capacidad, ocupación, estado, servicios) |
+| `GET` | `/api/dashboard` | comité (su zona) / admin (región) | Panel municipal: reportes activos con coordenadas aproximadas, totales, zonas críticas, recursos, albergues y alertas |
+| `POST` | `/api/push-tokens` | vecino | Guarda el token Expo del celular `{ token, platform: ios\|android }` |
+
+`POST /api/emergency/reports` (y la operación offline `create_vulnerability_report` de `/api/sync`) acepta además:
+`category` (`persona_atrapada`, `vivienda_riesgo`, `calle_inundada`, `desague_colapsado`, `sin_agua`, `otro`),
+`water_level` (`bajo_rodilla`, `rodilla`, `cintura`, `pecho`; solo con `calle_inundada`) y `reported_at` (ISO, hora de captura en el celular).

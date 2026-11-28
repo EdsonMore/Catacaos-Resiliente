@@ -556,7 +556,7 @@ export default function Chat() {
                 </Text>
                 <Text style={[styles.cardText, { color: p.body }]}>
                   {conv?.other_profile_id
-                    ? `Se marcará la coordinación como finalizada y registrarás un visto bueno vecinal a ${otherName} para respaldar su oficio en Castilla.`
+                    ? `Se marcará la coordinación como finalizada y registrarás un visto bueno vecinal a ${otherName} para respaldar su oficio en tu zona.`
                     : `Se marcará el favor como resuelto y enviaremos un mensaje de agradecimiento comunitario a ${otherName}.`}
                 </Text>
                 {actionError ? <Text style={styles.error}>{actionError}</Text> : null}

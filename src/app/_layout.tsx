@@ -19,6 +19,7 @@ import { Outfit_600SemiBold } from '@expo-google-fonts/outfit';
 import { Ionicons } from '@expo/vector-icons';
 import { usePalette } from '@/hooks/usePalette';
 import { useOfflineSync } from '@/offline/sync';
+import { usePushRegistration } from '@/utils/push';
 import { supabase } from '@/lib/supabase';
 import { queryClient } from '@/lib/queryClient';
 import { useAppStore } from '@/store/app-store';
@@ -80,6 +81,7 @@ export default function RootLayout() {
   const p = usePalette();
   const hydrated = useAppStore((s) => s.hydrated);
   useOfflineSync();
+  usePushRegistration();
 
   const [fontsLoaded] = useFonts({
     InstrumentSans_400Regular,
@@ -158,8 +160,10 @@ export default function RootLayout() {
           <Stack.Screen name="favores/[id]" options={{ headerShown: true, title: 'Detalle de la ayuda', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="favores/mis-publicaciones" options={{ headerShown: true, title: 'Mis aportes', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="chat/[id]" options={{ headerShown: true, title: 'Chat' }} />
-          <Stack.Screen name="emergencia" options={{ headerShown: true, title: 'Apoyo en emergencia' }} />
-          <Stack.Screen name="reportar" options={{ headerShown: true, title: 'Reportar vecino en riesgo' }} />
+          <Stack.Screen name="emergencia" options={{ headerShown: true, title: 'Emergencia Catacaos' }} />
+          <Stack.Screen name="reportar" options={{ headerShown: true, title: 'Reportar emergencia' }} />
+          <Stack.Screen name="albergues" options={{ headerShown: true, title: 'Albergues', headerBackTitle: 'Atrás' }} />
+          <Stack.Screen name="panel" options={{ headerShown: true, title: 'Panel municipal', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="ubicacion" options={{ headerShown: true, title: 'Mi ubicación' }} />
           <Stack.Screen name="avisos" options={{ headerShown: true, title: 'Avisos', headerBackTitle: 'Atras' }} />
           <Stack.Screen name="chats" options={{ headerShown: true, title: 'Mis chats', headerBackTitle: 'Atras' }} />

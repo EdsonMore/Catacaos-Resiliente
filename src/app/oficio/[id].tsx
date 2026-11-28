@@ -250,8 +250,8 @@ export default function OficioDetalle() {
       <View style={styles.notaComunitaria}>
         <Text style={styles.notaTexto}>
           {profile.validatedCount >= 2
-            ? 'Perfil validado con visto bueno de vecinos de Castilla. Las recomendaciones son otorgadas únicamente por residentes de la misma zona.'
-            : 'Este oficio necesita 2 vistos buenos de vecinos de Castilla para considerarse oficialmente validado.'}
+            ? 'Perfil validado con visto bueno de vecinos de tu zona. Las recomendaciones son otorgadas únicamente por residentes de la misma zona.'
+            : 'Este oficio necesita 2 vistos buenos de vecinos de tu zona para considerarse oficialmente validado.'}
         </Text>
       </View>
 

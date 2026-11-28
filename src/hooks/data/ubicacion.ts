@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { saveMyLocation } from '@/api/endpoints';
 import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/store/app-store';
-import { isWithinCastilla } from '@/utils/geo';
+import { isWithinServiceArea } from '@/utils/geo';
 import { FRESH_SLOW_MS } from './shared';
 import { profilesQuery } from './oficios';
 
@@ -37,7 +37,7 @@ export async function reverseGeocodeCoords(c: { lat: number; lng: number }): Pro
       if (addr) {
         const calle = [addr.road || addr.pedestrian, addr.house_number].filter(Boolean).join(' ');
         const zona = addr.neighbourhood || addr.suburb || addr.quarter || addr.city_district;
-        const ciudad = addr.town || addr.city || 'Castilla';
+        const ciudad = addr.town || addr.city || 'Catacaos';
         const parts = [calle, zona, ciudad].filter(
           (part, idx, arr) => Boolean(part) && arr.indexOf(part) === idx
         );
@@ -54,7 +54,7 @@ export async function reverseGeocodeCoords(c: { lat: number; lng: number }): Pro
   } catch {
     // Fallback abajo
   }
-  return `Castilla, Piura (${c.lat.toFixed(4)}, ${c.lng.toFixed(4)})`;
+  return `Catacaos, Piura (${c.lat.toFixed(4)}, ${c.lng.toFixed(4)})`;
 }
 
 export function useMySavedLocation() {
@@ -111,14 +111,22 @@ export function useSaveMyLocation() {
   return useMutation({
     mutationFn: async (input: { lat: number; lng: number; address: string }): Promise<SavedUserLocation> => {
       if (!userId) throw new Error('Tu sesión no está activa.');
-      if (!isWithinCastilla(input)) throw new Error('Tu ubicación debe estar dentro del distrito de Castilla.');
+      if (!isWithinServiceArea(input)) throw new Error('Tu ubicación debe estar dentro de Catacaos (o de otro distrito atendido).');
       const cleanAddress = input.address.trim() || (await reverseGeocodeCoords(input));
 
       // El backend valida el punto, guarda la ubicación en la cuenta y en tus oficios.
       const saved = await saveMyLocation({ lat: input.lat, lng: input.lng, address: cleanAddress });
       return { lat: saved.lat, lng: saved.lng, address: saved.address };
     },
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
+      // Si el punto está en otro distrito atendido, el backend mudó al vecino a esa zona.
+      const { data: dbUser } = await supabase.from('users').select('zone_id').eq('id', userId!).maybeSingle();
+      const st = useAppStore.getState();
+      if (dbUser?.zone_id && dbUser.zone_id !== st.zoneId && st.token && st.userId) {
+        st.setSession({ token: st.token, userId: st.userId, zoneId: dbUser.zone_id, userFullName: st.userFullName, userEmail: st.userEmail });
+        qc.clear();
+        return;
+      }
       qc.setQueryData(['mySavedLocation', userId, zoneId], saved);
       qc.invalidateQueries({ queryKey: ['mySavedLocation'] });
       qc.invalidateQueries({ queryKey: ['profiles'] });

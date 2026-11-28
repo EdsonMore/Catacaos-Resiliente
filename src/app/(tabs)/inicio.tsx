@@ -66,10 +66,10 @@ export default function Inicio() {
 
   const tiles: Tile[] = emergency
     ? [
-        { title: 'Servicios', desc: 'Salud, bomberos y policía', icon: 'medkit-outline', onPress: () => router.push('/emergencia') },
-        { title: 'Reportar vecino', desc: 'Alguien necesita ayuda', icon: 'people-outline', onPress: () => router.push('/reportar'), tone: 'alerta' },
-        { title: 'Recursos', desc: 'Agua, medicinas, transporte', icon: 'water-outline', onPress: () => router.push('/emergencia') },
-        { title: 'Ofrecer ayuda', desc: 'Comparte lo que tienes', icon: 'heart-outline', onPress: () => router.push('/favores/nuevo?modo=ofrecer') },
+        { title: 'Reportar emergencia', desc: 'Inundación, casa en riesgo, persona atrapada', icon: 'alert-circle-outline', onPress: () => router.push('/reportar'), tone: 'alerta' },
+        { title: 'Albergues', desc: 'Puntos seguros más cercanos', icon: 'home-outline', onPress: () => router.push('/albergues') },
+        { title: 'Reportes y servicios', desc: 'Ayuda a un vecino, llama al 116', icon: 'medkit-outline', onPress: () => router.push('/emergencia') },
+        { title: 'Ofrecer ayuda', desc: 'Agua, transporte, refugio', icon: 'heart-outline', onPress: () => router.push('/favores/nuevo?modo=ofrecer') },
       ]
     : [
         { title: 'Buscar un oficio', desc: 'Gasfiteros, electricistas y más', icon: 'search-outline', onPress: () => router.push('/(tabs)/oficios') },
@@ -111,7 +111,7 @@ export default function Inicio() {
       {emergency ? (
         <View style={[styles.hero, { backgroundColor: colors.rojo }]}>
           <View style={[styles.heroBlob, { backgroundColor: 'rgba(255,255,255,0.12)' }]} />
-          <Text style={[styles.heroKicker, { color: '#FFE3DC' }]}>Modo emergencia activo</Text>
+          <Text style={[styles.heroKicker, { color: '#FFE3DC' }]}>Modo Catacaos · emergencia activa</Text>
           <Text style={styles.heroTitle}>{emergencyReason || 'Tu zona necesita apoyo'}</Text>
           <Text style={styles.heroText}>Si es urgente, llama directo a las líneas de emergencia:</Text>
           <View style={styles.callRow}>

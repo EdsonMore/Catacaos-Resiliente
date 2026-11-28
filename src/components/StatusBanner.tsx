@@ -7,7 +7,7 @@ type Props = { variant: 'emergencia' | 'offline' | 'desactivado' | 'revision'; v
 
 const variants: Record<Props['variant'], { text: string; bg: string; fg: string; icon: IconName }> = {
   emergencia: {
-    text: 'Tu zona está en modo emergencia',
+    text: 'Modo Catacaos: emergencia por lluvias e inundaciones',
     bg: colors.rojoSuave,
     fg: colors.rojo,
     icon: 'alert-circle',

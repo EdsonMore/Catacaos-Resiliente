@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Barrio",
+    "name": "Catacaos Resiliente",
     "slug": "barrio",
     "owner": "proyect-x-team",
     "scheme": "barrio",
@@ -43,7 +43,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Usamos tu ubicación solo para detectar tu zona al registrarte. No guardamos tu ubicación exacta."
+          "locationWhenInUsePermission": "Usamos tu ubicación para detectar tu zona, ubicar tus reportes de emergencia (redondeados a ~100 m) y guiarte al albergue más cercano."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#B3261E",
+          "defaultChannel": "alertas"
         }
       ]
     ],

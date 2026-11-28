@@ -3,19 +3,20 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Tables, OficioCategory } from '../types/database.types';
 import { AppError, dbError } from '../middlewares/errorHandler';
 import type { SaveMyLocationDTO, UpsertProfessionalProfileDTO } from '../utils/validators';
-import { resolveUserZone } from './zoneAccess';
-import { isWithinCastilla } from '../utils/castilla';
+import { clearZoneCache, resolveUserZone } from './zoneAccess';
+import { isWithinServiceArea, OUTSIDE_SERVICE_AREA_MESSAGE } from '../utils/serviceArea';
 import { supabaseAdmin } from '../config/supabase';
 
 export class ProfileService {
   /**
    * Guarda la ubicación del vecino en su cuenta y en sus perfiles profesionales.
    * La ubicación se escribe con service_role, así que el cliente nunca toca user_metadata.
-   * Solo se acepta un punto dentro de Castilla.
+   * Solo se acepta un punto dentro de un distrito atendido (Catacaos, Castilla...). Si el punto cae
+   * en otro distrito que el de su zona actual, el vecino pasa a la zona de ese distrito.
    */
   public async saveUserLocation(userId: string, dto: SaveMyLocationDTO): Promise<SaveMyLocationDTO> {
-    if (!isWithinCastilla({ lat: dto.lat, lng: dto.lng })) {
-      throw new AppError('La ubicación debe estar dentro del distrito de Castilla.', 400);
+    if (!isWithinServiceArea({ lat: dto.lat, lng: dto.lng })) {
+      throw new AppError(OUTSIDE_SERVICE_AREA_MESSAGE, 400);
     }
 
     const { data: current, error: getError } = await supabaseAdmin.auth.admin.getUserById(userId);
@@ -43,6 +44,13 @@ export class ProfileService {
       throw dbError('Error al actualizar la ubicación de tus oficios', profileError);
     }
 
+    // La base decide la zona con public.zones.boundary (0040): así sumar un distrito no toca código.
+    const { data: zoneId } = await supabaseAdmin.rpc('fn_zona_por_ubicacion', { p_lat: dto.lat, p_lng: dto.lng });
+    if (zoneId) {
+      await supabaseAdmin.from('users').update({ zone_id: zoneId }).eq('id', userId);
+      clearZoneCache();
+    }
+
     return { lat: dto.lat, lng: dto.lng, address: dto.address.trim() };
   }
 
@@ -63,9 +71,9 @@ export class ProfileService {
     if (
       dto.location_lat != null &&
       dto.location_lng != null &&
-      !isWithinCastilla({ lat: dto.location_lat, lng: dto.location_lng })
+      !isWithinServiceArea({ lat: dto.location_lat, lng: dto.location_lng })
     ) {
-      throw new AppError('La ubicación debe estar dentro del distrito de Castilla.', 400);
+      throw new AppError(OUTSIDE_SERVICE_AREA_MESSAGE, 400);
     }
 
     // 1. Determinar si ya existe un perfil para este usuario y oficio

@@ -31,7 +31,7 @@ import type {
   ProfessionalProfile,
   VulnerabilityReport,
 } from '@/types';
-import { CASTILLA_CENTER, formatDistanceAndWalk, isWithinCastilla, roundForReport, type Coords } from '@/utils/geo';
+import { DEFAULT_CENTER, formatDistanceAndWalk, isWithinServiceArea, roundForReport, serviceAreaAt, type Coords } from '@/utils/geo';
 import { distanceKm, getRealPosition } from '@/utils/location';
 import { timeAgo } from '@/utils/time';
 import { styles } from '@/features/mapa/styles';
@@ -143,11 +143,8 @@ export default function MapaBarrio() {
     [savedLocation, overrideLocation],
   );
 
-  // Los sectores (Miraflores, Chapayra, etc.) son solo centros poblados DENTRO del distrito de
-  // Castilla, no zonas operativas propias: todo el contenido del barrio vive bajo Castilla, así
-  // que el mapa siempre se centra ahí, sin importar qué sector haya elegido el vecino al registrarse
-  // o dónde haya marcado su ubicación guardada (que puede estar fuera de Castilla).
-  const center: Coords = CASTILLA_CENTER;
+  // El mapa se centra en el distrito del vecino (según su ubicación guardada) o en Catacaos.
+  const center: Coords = (savedLocation && serviceAreaAt(savedLocation)?.center) || DEFAULT_CENTER;
 
   const ubicarmeEnMapa = async () => {
     if (locating) return;
@@ -161,11 +158,11 @@ export default function MapaBarrio() {
     setLocating(true);
     try {
       // Sin ubicación guardada (early return arriba la cubre si existe): si el GPS cae fuera de
-      // Castilla (emulador, IP de otra ciudad), no lo usamos para no desubicar al vecino.
+      // los distritos atendidos (emulador, IP de otra ciudad), no lo usamos para no desubicar al vecino.
       const pos = await getRealPosition();
       if (pos.status === 'granted') {
         const approx = roundForReport({ lat: pos.lat, lng: pos.lng });
-        if (isWithinCastilla(approx) || distanceKm(approx.lat, approx.lng, center.lat, center.lng) <= 5) {
+        if (isWithinServiceArea(approx) || distanceKm(approx.lat, approx.lng, center.lat, center.lng) <= 5) {
           setOverrideLocation(approx);
         } else {
           setOverrideLocation(null);
@@ -193,14 +190,14 @@ export default function MapaBarrio() {
       itemZoneId: string | null | undefined,
       idx: number,
     ) => {
-      // 1. Si el ítem ya tiene coordenadas geográficas registradas válidas (dentro de Castilla o en rango Piura),
+      // 1. Si el ítem ya tiene coordenadas geográficas registradas válidas (dentro de un distrito atendido o en rango Piura),
       // se respetan y quedan FIJAS en el mapa. Nunca deben teletransportarse siguiendo la ubicación del usuario que mira la pantalla.
       if (
         typeof rawLat === 'number' &&
         typeof rawLng === 'number' &&
         !Number.isNaN(rawLat) &&
         !Number.isNaN(rawLng) &&
-        (isWithinCastilla({ lat: rawLat, lng: rawLng }) || distanceKm(rawLat, rawLng, CASTILLA_CENTER.lat, CASTILLA_CENTER.lng) <= 25)
+        (isWithinServiceArea({ lat: rawLat, lng: rawLng }) || distanceKm(rawLat, rawLng, center.lat, center.lng) <= 25)
       ) {
         let baseLat = rawLat;
         let baseLng = rawLng;
@@ -222,7 +219,7 @@ export default function MapaBarrio() {
       const zoneCenter =
         itemZone && typeof itemZone.center_lat === 'number' && typeof itemZone.center_lng === 'number'
           ? { lat: itemZone.center_lat, lng: itemZone.center_lng }
-          : CASTILLA_CENTER;
+          : DEFAULT_CENTER;
 
       const off = deterministicOffset(id, idx);
       const baseLat = Number((zoneCenter.lat + off.dLat * 1.5).toFixed(5));
@@ -348,6 +345,8 @@ export default function MapaBarrio() {
     mostrarCapaAlertas,
     filtroIntencion,
     activeUserLocation,
+    center.lat,
+    center.lng,
   ]);
 
   const totalPedidos = useMemo(

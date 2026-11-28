@@ -48,8 +48,9 @@ import { AppModal } from '@/components/AppModal';
 const categorias = Object.keys(oficioLabel) as OficioCategory[];
 
 const MOTIVOS_EMERGENCIA = [
-  'Lluvias intensas e inundación',
-  'Corte masivo de agua',
+  'Lluvias intensas e inundaciones en Catacaos',
+  'Colapso de desagüe',
+  'Corte masivo de agua potable',
   'Alerta sísmica barrial',
 ] as const;
 
@@ -74,7 +75,7 @@ export default function Perfil() {
 
   const { data: zonas = [] } = useZones();
   const zonaActual = zonas.find((z) => z.id === zoneId);
-  const nombreZona = zonaActual ? `${zonaActual.name}, ${zonaActual.city}` : 'Castilla, Piura';
+  const nombreZona = zonaActual ? `${zonaActual.name}, ${zonaActual.city}` : 'Catacaos, Piura';
 
   const { data: myProfile } = useMyProfile();
   const { data: misOficios = [], isPending: cargandoOficios } = useMyProfiles();
@@ -384,7 +385,7 @@ export default function Perfil() {
       </Text>
       <Card>
         <ToggleRow
-          label="Activar modo emergencia barrial"
+          label="Modo Catacaos (emergencia por lluvias)"
           value={simulatedEmergency || serverEmergency}
           onChange={(val) => {
             setSimulatedEmergency(val);

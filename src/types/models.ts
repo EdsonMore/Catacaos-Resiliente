@@ -97,6 +97,10 @@ export interface VulnerabilityReport {
   responders: { id: string; name: string }[];
   helpRequestedAt: string | null;
   escalatedAt: string | null;
+  category: E.ReportCategory;
+  waterLevel: E.WaterLevel | null;
+  // Cuándo lo capturó el vecino (antes que createdAt si se envió sin señal).
+  reportedAt: string;
 }
 
 export interface CriticalResource {

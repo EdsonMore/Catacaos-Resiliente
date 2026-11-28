@@ -1,0 +1,179 @@
+import { supabaseAdmin } from '../config/supabase';
+import { AppError, dbError } from '../middlewares/errorHandler';
+import type { CreateWeatherAlertDTO } from '../utils/validators';
+import { sendPushToZone } from './push.service';
+import { resolveUserZone } from './zoneAccess';
+
+// Alertas tempranas, albergues y panel municipal de Catacaos-Resiliente (tablas de la migración 0040).
+// El backend usa service_role, así que el filtro por zona se hace aquí, igual que en el resto de servicios.
+
+const LEVEL_LABEL = { amarillo: 'Aviso amarillo', naranja: 'Alerta naranja', rojo: 'Alerta roja' } as const;
+
+async function getRole(userId: string): Promise<{ isAdmin: boolean; isCommittee: boolean }> {
+  const { data } = await supabaseAdmin.from('users').select('is_admin, emergency_role').eq('id', userId).maybeSingle();
+  return { isAdmin: Boolean(data?.is_admin), isCommittee: Boolean(data?.is_admin || data?.emergency_role) };
+}
+
+/** Alertas vigentes de la zona del vecino y las regionales (zone_id NULL), la más grave primero. */
+export async function listActiveAlerts(userId: string) {
+  const zoneId = await resolveUserZone(supabaseAdmin, userId);
+  const now = new Date().toISOString();
+  const { data, error } = await supabaseAdmin
+    .from('weather_alerts')
+    .select('*')
+    .or(`zone_id.eq.${zoneId},zone_id.is.null`)
+    .lte('valid_from', now)
+    .gt('valid_until', now)
+    .order('created_at', { ascending: false });
+  if (error) throw dbError('Error al consultar alertas', error);
+  const peso = { rojo: 3, naranja: 2, amarillo: 1 };
+  return (data ?? []).sort((a, b) => peso[b.level] - peso[a.level]);
+}
+
+/**
+ * Publica una alerta (copiada del aviso oficial de SENAMHI). Solo comité o admin; regional solo admin.
+ * El trigger de la base avisa dentro de la app si es naranja o roja; aquí se manda además el push.
+ */
+export async function createAlert(userId: string, dto: CreateWeatherAlertDTO) {
+  const role = await getRole(userId);
+  if (!role.isCommittee) throw new AppError('Solo el comité de emergencia puede publicar alertas', 403);
+  if (dto.regional && !role.isAdmin) throw new AppError('Solo un administrador puede publicar alertas regionales', 403);
+  if (new Date(dto.valid_until).getTime() <= Date.now()) {
+    throw new AppError('La alerta debe estar vigente: valid_until tiene que ser futura', 400);
+  }
+
+  const zoneId = dto.regional ? null : await resolveUserZone(supabaseAdmin, userId);
+  const { data, error } = await supabaseAdmin
+    .from('weather_alerts')
+    .insert({
+      zone_id: zoneId,
+      level: dto.level,
+      title: dto.title,
+      description: dto.description ?? null,
+      source: dto.source,
+      source_url: dto.source_url ?? null,
+      valid_until: dto.valid_until,
+      created_by_user_id: userId,
+    })
+    .select()
+    .single();
+  if (error) throw dbError('Error al publicar la alerta', error);
+
+  const pushed =
+    dto.level === 'amarillo'
+      ? 0
+      : await sendPushToZone(zoneId, {
+          title: `${LEVEL_LABEL[dto.level]} · ${dto.source}`,
+          body: dto.title,
+          data: { kind: 'alerta_temprana', alert_id: data.id, url: '/albergues' },
+        });
+  return { ...data, pushed };
+}
+
+/** Albergues de la zona del vecino. */
+export async function listShelters(userId: string) {
+  const zoneId = await resolveUserZone(supabaseAdmin, userId);
+  const { data, error } = await supabaseAdmin.from('shelters').select('*').eq('zone_id', zoneId).order('name');
+  if (error) throw dbError('Error al consultar albergues', error);
+  return data ?? [];
+}
+
+// Celdas de ~1 km (0.01°) para encontrar las zonas con más alertas.
+const CELL = 0.01;
+
+/**
+ * Panel municipal: reportes activos con coordenadas (mapa de calor), voluntarios en camino, recursos,
+ * albergues, alertas y zonas críticas. Comité: su zona. Admin: toda la región (escalable a más distritos).
+ * Solo coordenadas aproximadas (~110 m) y nunca nombre ni dirección exacta de la persona afectada.
+ */
+export async function getDashboard(userId: string) {
+  const role = await getRole(userId);
+  if (!role.isCommittee) throw new AppError('El panel municipal es solo para el comité de emergencia', 403);
+  const zoneId = role.isAdmin ? null : await resolveUserZone(supabaseAdmin, userId);
+  const now = new Date().toISOString();
+
+  let reportsQ = supabaseAdmin
+    .from('vulnerability_reports')
+    .select(
+      'id, zone_id, approx_lat, approx_lng, description, needs, category, water_level, created_at, reported_at, escalated_at, help_requested_at, responders:report_responders(user_id)'
+    )
+    .eq('status', 'activo')
+    .gt('expires_at', now);
+  let resourcesQ = supabaseAdmin.from('critical_resources').select('kind, resource, quantity').eq('status', 'abierto');
+  let sheltersQ = supabaseAdmin.from('shelters').select('*');
+  let alertsQ = supabaseAdmin.from('weather_alerts').select('*').gt('valid_until', now);
+  if (zoneId) {
+    reportsQ = reportsQ.eq('zone_id', zoneId);
+    resourcesQ = resourcesQ.eq('zone_id', zoneId);
+    sheltersQ = sheltersQ.eq('zone_id', zoneId);
+    alertsQ = alertsQ.or(`zone_id.eq.${zoneId},zone_id.is.null`);
+  }
+
+  const [reportsRes, resourcesRes, sheltersRes, alertsRes, zonesRes] = await Promise.all([
+    // ponytail: tope de 1000 reportes activos por panel; paginar si una zona llega a tanto.
+    reportsQ.order('created_at', { ascending: false }).limit(1000),
+    resourcesQ,
+    sheltersQ.order('name'),
+    alertsQ,
+    supabaseAdmin.from('zones').select('id, name, center_lat, center_lng').not('boundary', 'is', null),
+  ]);
+  for (const r of [reportsRes, resourcesRes, sheltersRes, alertsRes, zonesRes]) {
+    if (r.error) throw dbError('Error al armar el panel municipal', r.error);
+  }
+
+  const reports = (reportsRes.data ?? []).map((r) => ({
+    id: r.id,
+    zone_id: r.zone_id,
+    lat: r.approx_lat,
+    lng: r.approx_lng,
+    description: r.description,
+    needs: r.needs,
+    category: r.category,
+    water_level: r.water_level,
+    reported_at: r.reported_at ?? r.created_at,
+    escalated_at: r.escalated_at,
+    help_requested_at: r.help_requested_at,
+    responders_count: (r.responders ?? []).length,
+  }));
+
+  const byCategory: Record<string, number> = {};
+  const cells = new Map<string, { lat: number; lng: number; count: number; critical: number }>();
+  for (const r of reports) {
+    byCategory[r.category] = (byCategory[r.category] ?? 0) + 1;
+    if (r.lat == null || r.lng == null) continue;
+    const lat = Math.round(r.lat / CELL) * CELL;
+    const lng = Math.round(r.lng / CELL) * CELL;
+    const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+    const cell = cells.get(key) ?? { lat, lng, count: 0, critical: 0 };
+    cell.count += 1;
+    if (r.category === 'persona_atrapada' || r.category === 'vivienda_riesgo') cell.critical += 1;
+    cells.set(key, cell);
+  }
+
+  const resources: Record<string, { pedido: number; oferta: number }> = {};
+  for (const r of resourcesRes.data ?? []) {
+    const slot = (resources[r.resource] ??= { pedido: 0, oferta: 0 });
+    slot[r.kind] += r.quantity ?? 1;
+  }
+
+  const shelters = sheltersRes.data ?? [];
+  return {
+    scope: zoneId ? 'zona' : 'region',
+    zones: zonesRes.data ?? [],
+    generated_at: now,
+    totals: {
+      active: reports.length,
+      escalated: reports.filter((r) => r.escalated_at).length,
+      unattended: reports.filter((r) => r.responders_count === 0).length,
+      responders_on_the_way: reports.reduce((n, r) => n + r.responders_count, 0),
+      shelter_capacity: shelters.reduce((n, s) => n + (s.capacity ?? 0), 0),
+      shelter_occupancy: shelters.reduce((n, s) => n + s.occupancy, 0),
+      by_category: byCategory,
+    },
+    hotspots: [...cells.values()].sort((a, b) => b.critical - a.critical || b.count - a.count).slice(0, 8),
+    reports,
+    resources,
+    shelters,
+    alerts: alertsRes.data ?? [],
+  };
+}

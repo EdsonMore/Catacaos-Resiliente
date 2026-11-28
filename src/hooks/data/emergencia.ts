@@ -13,7 +13,7 @@ import {
 import { enqueue } from '@/offline/outbox';
 import { flushOutbox } from '@/offline/sync';
 import { useAppStore } from '@/store/app-store';
-import type { ResourceType, VulnerabilityReport } from '@/types';
+import type { ReportCategory, ResourceType, VulnerabilityReport, WaterLevel } from '@/types';
 import { generateUUID } from '@/utils/uuid';
 import { FRESH_LIVE_MS, FRESH_SLOW_MS, KEEP_LONG_MS, isNetworkError } from './shared';
 import { mapService, mapReport, mapResource } from './mappers';
@@ -136,6 +136,8 @@ export function useCreateReport() {
       affectedName?: string;
       locationDetail?: string;
       location?: { lat: number; lng: number } | null;
+      category: ReportCategory;
+      waterLevel?: WaterLevel | null;
     }) => {
       const { zoneId, isOnline } = useAppStore.getState();
       if (!zoneId) throw new Error('Tu cuenta no tiene zona asignada.');
@@ -149,6 +151,10 @@ export function useCreateReport() {
         is_anonymous: input.isAnonymous,
         affected_name: input.affectedName?.trim() || null,
         location_detail: input.locationDetail?.trim() || null,
+        category: input.category,
+        water_level: input.category === 'calle_inundada' ? (input.waterLevel ?? null) : null,
+        // Se fija al capturar, no al sincronizar: el escalamiento cuenta desde que pasó.
+        reported_at: new Date().toISOString(),
       };
 
       if (isOnline) {

@@ -5,9 +5,13 @@ import type {
   FavorUrgency,
   ModerationStatus,
   OficioCategory,
+  AlertLevel,
+  ReportCategory,
   ResourceKind,
   ResourceType,
   ServiceType,
+  ShelterStatus,
+  WaterLevel,
 } from '@/types';
 
 // =====================================================================
@@ -120,6 +124,9 @@ export interface BackendReport {
   detail_hidden?: boolean;
   is_mine?: boolean;
   responders?: { user_id: string; user?: { id: string; full_name: string } | null }[];
+  category?: ReportCategory;
+  water_level?: WaterLevel | null;
+  reported_at?: string | null;
 }
 
 export interface BackendResource {
@@ -417,6 +424,10 @@ export interface CreateReportPayload {
   is_anonymous: boolean;
   affected_name?: string | null;
   location_detail?: string | null;
+  category: ReportCategory;
+  water_level?: WaterLevel | null;
+  // Hora de captura en el celular: así un reporte enviado sin señal escala según cuándo pasó.
+  reported_at?: string | null;
 }
 
 export const createReport = (payload: CreateReportPayload) =>
@@ -424,6 +435,91 @@ export const createReport = (payload: CreateReportPayload) =>
 
 export const listResources = (zoneId: string) =>
   api.get<BackendResource[]>(`/resources?zoneId=${zoneId}`);
+
+// =====================================================================
+// CATACAOS-RESILIENTE: ALERTAS, ALBERGUES, PANEL MUNICIPAL, PUSH
+// =====================================================================
+
+export interface BackendWeatherAlert {
+  id: string;
+  zone_id: string | null;
+  level: AlertLevel;
+  title: string;
+  description: string | null;
+  source: string;
+  source_url: string | null;
+  valid_from: string;
+  valid_until: string;
+}
+
+export interface BackendShelter {
+  id: string;
+  zone_id: string;
+  name: string;
+  address: string | null;
+  lat: number;
+  lng: number;
+  capacity: number | null;
+  occupancy: number;
+  status: ShelterStatus;
+  services: string[];
+  phone: string | null;
+  is_simulated: boolean;
+  updated_at: string;
+}
+
+export interface DashboardReport {
+  id: string;
+  zone_id: string | null;
+  lat: number | null;
+  lng: number | null;
+  description: string;
+  needs: string[];
+  category: ReportCategory;
+  water_level: WaterLevel | null;
+  reported_at: string;
+  escalated_at: string | null;
+  help_requested_at: string | null;
+  responders_count: number;
+}
+
+export interface Dashboard {
+  scope: 'zona' | 'region';
+  zones: BackendZone[];
+  generated_at: string;
+  totals: {
+    active: number;
+    escalated: number;
+    unattended: number;
+    responders_on_the_way: number;
+    shelter_capacity: number;
+    shelter_occupancy: number;
+    by_category: Partial<Record<ReportCategory, number>>;
+  };
+  hotspots: { lat: number; lng: number; count: number; critical: number }[];
+  reports: DashboardReport[];
+  resources: Partial<Record<ResourceType, { pedido: number; oferta: number }>>;
+  shelters: BackendShelter[];
+  alerts: BackendWeatherAlert[];
+}
+
+export const listWeatherAlerts = () => api.get<BackendWeatherAlert[]>('/alerts');
+
+export const createWeatherAlert = (payload: {
+  level: AlertLevel;
+  title: string;
+  description?: string | null;
+  source?: string;
+  valid_until: string;
+  regional?: boolean;
+}) => api.post<BackendWeatherAlert & { pushed: number }>('/alerts', payload);
+
+export const listShelters = () => api.get<BackendShelter[]>('/shelters');
+
+export const getDashboard = () => api.get<Dashboard>('/dashboard');
+
+export const savePushToken = (token: string, platform: 'ios' | 'android') =>
+  api.post<{ saved: boolean }>('/push-tokens', { token, platform });
 
 // =====================================================================
 // ============================================================================

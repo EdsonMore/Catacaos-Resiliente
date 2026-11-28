@@ -24,6 +24,17 @@ export type ServiceType = 'salud' | 'bomberos' | 'policia' | 'grupo_apoyo' | 're
 export type ResourceType = 'agua' | 'medicinas' | 'generador' | 'transporte' | 'alimentos' | 'otro';
 export type ResourceKind = 'pedido' | 'oferta';
 export type ReportStatus = 'activo' | 'resuelto' | 'oculto';
+// Mismos valores que los CHECK de vulnerability_reports (migración 0040).
+export type ReportCategory =
+  | 'persona_atrapada'
+  | 'vivienda_riesgo'
+  | 'calle_inundada'
+  | 'desague_colapsado'
+  | 'sin_agua'
+  | 'otro';
+export type WaterLevel = 'bajo_rodilla' | 'rodilla' | 'cintura' | 'pecho';
+export type AlertLevel = 'amarillo' | 'naranja' | 'rojo';
+export type ShelterStatus = 'abierto' | 'lleno' | 'cerrado';
 export type NotificationType =
   | 'visto_bueno_recibido'
   | 'interes_en_favor'

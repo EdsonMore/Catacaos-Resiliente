@@ -7,3 +7,4 @@ export * from './data/favores';
 export * from './data/emergencia';
 export * from './data/avisos';
 export * from './data/chat';
+export * from './data/resiliencia';

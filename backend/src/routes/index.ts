@@ -9,6 +9,7 @@ import syncRoutes from './sync.routes';
 import zoneRoutes from './zone.routes';
 import notificationRoutes from './notification.routes';
 import conversationRoutes from './conversation.routes';
+import resilienceRoutes from './resilience.routes';
 
 const apiRouter = Router();
 
@@ -23,6 +24,8 @@ apiRouter.use('/sync', syncRoutes);
 apiRouter.use('/zones', zoneRoutes);
 apiRouter.use('/notifications', notificationRoutes);
 apiRouter.use('/conversations', conversationRoutes);
+// Catacaos-Resiliente: /alerts, /shelters, /dashboard, /push-tokens
+apiRouter.use('/', resilienceRoutes);
 
 export default apiRouter;
 

@@ -1,5 +1,7 @@
 import type { BackendNotification } from '@/api/endpoints';
 import type { IconName } from '@/i18n/icons';
+import { reportCategoryLabel } from '@/i18n/labels';
+import type { ReportCategory } from '@/types';
 
 const str = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
 
@@ -20,6 +22,7 @@ const notificationIcon: Record<BackendNotification['type'], IconName> = {
 // Los avisos de tipo 'sistema' dicen qué son en payload.kind; cada uno tiene su propio ícono.
 const iconoPorKind: Record<string, IconName> = {
   emergencia_finalizada: 'checkmark-circle-outline',
+  alerta_temprana: 'rainy-outline',
   favor_oculto: 'eye-off-outline',
   favor_cerrado: 'lock-closed-outline',
   favor_asignado: 'hand-left-outline',
@@ -54,6 +57,10 @@ function describeSistema(n: BackendNotification): { title: string; detail: strin
   switch (str(n.payload.kind)) {
     case 'emergencia_finalizada':
       return { title: 'La emergencia en tu zona terminó', detail: str(n.payload.reason) };
+    case 'alerta_temprana': {
+      const nivel = n.payload.level === 'rojo' ? 'Alerta roja' : n.payload.level === 'naranja' ? 'Alerta naranja' : 'Aviso';
+      return { title: `${nivel} de ${str(n.payload.source) ?? 'SENAMHI'}`, detail: str(n.payload.title) };
+    }
     case 'favor_oculto':
       return { title: 'Tu publicación fue retirada por reportes', detail: comillas(favorTitle) };
     case 'favor_cerrado':
@@ -130,11 +137,11 @@ export function describeNotification(n: BackendNotification): { title: string; d
         return { title: 'Nueva alerta comunitaria en tu zona', detail: str(n.payload.description) };
       }
       return { title: 'Se activó una emergencia en tu zona', detail: str(n.payload.reason) };
-    case 'reporte_emergencia':
-      return {
-        title: n.payload.urgent ? 'URGENTE: un vecino necesita ayuda' : 'Un vecino necesita ayuda',
-        detail: str(n.payload.description),
-      };
+    case 'reporte_emergencia': {
+      const categoria = str(n.payload.category);
+      const que = categoria && categoria !== 'otro' ? reportCategoryLabel[categoria as ReportCategory] : 'Un vecino necesita ayuda';
+      return { title: n.payload.urgent ? `URGENTE: ${que}` : que, detail: str(n.payload.description) };
+    }
     case 'reporte_atendido': {
       const quien = str(n.payload.attendant_name) ?? 'Un vecino';
       const total = Number(n.payload.responders_count) || 0;
@@ -179,6 +186,7 @@ export function notificationRoute(n: BackendNotification): string {
   const profileId = str(n.payload.profile_id);
   if (str(n.payload.report_id)) return '/emergencia';
   const kind = str(n.payload.kind);
+  if (kind === 'alerta_temprana') return '/albergues';
   if (conversationId) return `/chat/${conversationId}`;
   if (favorId) return `/favores/${favorId}`;
   if (profileId) return `/oficio/${profileId}`;

@@ -1,5 +1,4 @@
-import type { Coords } from '@/utils/geo';
-import { CASTILLA_OUTLINE } from '@/utils/castillaOutline';
+import { SERVICE_AREAS, type Coords } from '@/utils/geo';
 import type { FavorType, FavorUrgency, OficioCategory } from '@/types';
 
 export type MapHtmlOptions = {
@@ -177,7 +176,7 @@ export type BarrioPoint = {
 // Mapa de barrio: muestra un punto con icono SVG vectorial por cada publicación, oficio o reporte.
 export function buildBarrioMapHtml(center: Coords, initialPoints: BarrioPoint[] = []) {
   const initialJson = JSON.stringify(initialPoints).replace(/</g, '\\u003c');
-  const CASTILLA_OUTLINE_LEAFLET = JSON.stringify(CASTILLA_OUTLINE.map(([lng, lat]) => [lat, lng]));
+  const AREAS_LEAFLET = JSON.stringify(SERVICE_AREAS.map((a) => a.outline.map(([lng, lat]) => [lat, lng])));
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -231,7 +230,7 @@ export function buildBarrioMapHtml(center: Coords, initialPoints: BarrioPoint[] 
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
-    L.polygon(${CASTILLA_OUTLINE_LEAFLET}, { color: '#D32F2F', weight: 3, fill: false, interactive: false }).addTo(map);
+    ${AREAS_LEAFLET}.forEach(function (o) { L.polygon(o, { color: '#D32F2F', weight: 3, fill: false, interactive: false }).addTo(map); });
     var layer = L.layerGroup().addTo(map);
     var userLayer = L.layerGroup().addTo(map);
     var currentPoints = [];

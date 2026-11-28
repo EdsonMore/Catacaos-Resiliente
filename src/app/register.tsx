@@ -24,8 +24,7 @@ import { queryClient } from '@/lib/queryClient';
 import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, spacing } from '@/theme';
-import { CASTILLA_CENTER, isWithinCastilla, type Coords } from '@/utils/geo';
-import { CASTILLA_OUTLINE } from '@/utils/castillaOutline';
+import { DEFAULT_CENTER, PRIMARY_AREA, isWithinServiceArea, type Coords } from '@/utils/geo';
 import { logger } from '@/utils/logger';
 
 interface ZoneOption {
@@ -169,8 +168,8 @@ export default function Register() {
       const coords: Coords = { lat: pos.lat, lng: pos.lng };
       setUbicacionRegistro(coords);
       const texts = await placeTexts(pos.lat, pos.lng);
-      // Solo aceptamos ubicaciones dentro de Castilla
-      if (!isWithinCastilla(coords)) {
+      // Solo aceptamos ubicaciones dentro de un distrito atendido
+      if (!isWithinServiceArea(coords)) {
         setLocStatus('outside');
         return;
       }
@@ -181,7 +180,7 @@ export default function Register() {
         return !mejor || km < mejor.km ? { zona: z, km } : mejor;
       }, null);
       const exacta = zonas.find((z) => texts.some((t) => t.includes(normalizeText(z.name))));
-      const match = cercana?.zona ?? exacta ?? zonas.find((z) => normalizeText(z.name) === 'castilla');
+      const match = cercana?.zona ?? exacta ?? zonas.find((z) => normalizeText(z.name) === 'catacaos');
       if (match) {
         setZonaSeleccionada(match);
         setLocStatus('found');
@@ -271,10 +270,10 @@ export default function Register() {
         router.replace('/(tabs)/inicio');
       } else {
         // 2. Registro de nuevo usuario contra Supabase Auth
-        const regLat = ubicacionRegistro?.lat ?? zonaSeleccionada?.center_lat ?? CASTILLA_CENTER.lat;
-        const regLng = ubicacionRegistro?.lng ?? zonaSeleccionada?.center_lng ?? CASTILLA_CENTER.lng;
+        const regLat = ubicacionRegistro?.lat ?? zonaSeleccionada?.center_lat ?? DEFAULT_CENTER.lat;
+        const regLng = ubicacionRegistro?.lng ?? zonaSeleccionada?.center_lng ?? DEFAULT_CENTER.lng;
         const regAddress =
-          zonaSeleccionada?.name ? `${zonaSeleccionada.name}, Castilla` : 'Castilla, Piura';
+          zonaSeleccionada?.name ? `${zonaSeleccionada.name}, Piura` : 'Catacaos, Piura';
 
         logger.info('AUTH_REGISTER', `Iniciando registro para: ${cleanEmail}`, {
           nombre: nombre.trim(),
@@ -531,9 +530,9 @@ export default function Register() {
 
           {mode === 'register' ? (
             <>
-              <Text style={[styles.label, { color: p.text }]}>Tu zona o barrio de Castilla</Text>
+              <Text style={[styles.label, { color: p.text }]}>Tu zona o centro poblado de Catacaos</Text>
               <Text style={[styles.helpText, { color: p.muted }]}>
-                Elige tu lugar en el mapa delimitado a Castilla o toca uno de los badges abajo.
+                Elige tu lugar en el mapa delimitado a Catacaos o toca uno de los centros poblados abajo.
               </Text>
 
               <AppButton
@@ -552,7 +551,7 @@ export default function Register() {
               {locStatus === 'denied' ? (
                 <>
                   <Text style={[styles.privacyNote, { color: p.muted }]}>
-                    Sin permiso de ubicación. Puedes usar el mapa delimitado a Castilla o elegir tu zona abajo.
+                    Sin permiso de ubicación. Puedes usar el mapa delimitado a Catacaos o elegir tu zona abajo.
                   </Text>
                   <AppButton label="Abrir ajustes de ubicación" variant="link" onPress={openLocationSettings} />
                 </>
@@ -561,7 +560,7 @@ export default function Register() {
                 <View style={styles.outsideNotice}>
                   <Ionicons name="location-outline" size={18} color={colors.naranja} />
                   <Text style={[styles.outsideNoticeText, { color: colors.azul }]}>
-                    Tu ubicación actual no se encuentra en Castilla. Si no te encuentras en Castilla, puedes usar el mapa para buscar en Castilla.
+                    Tu ubicación actual no está en Catacaos. Usa el mapa para marcar tu punto dentro del distrito.
                   </Text>
                 </View>
               ) : null}
@@ -569,22 +568,22 @@ export default function Register() {
                 <View style={styles.outsideNotice}>
                   <Ionicons name="map-outline" size={18} color={colors.naranja} />
                   <Text style={[styles.outsideNoticeText, { color: colors.azul }]}>
-                    Si no te encuentras en Castilla o no pudimos detectar tu ubicación, puedes usar el mapa para buscar en Castilla.
+                    No pudimos detectar tu ubicación. Usa el mapa para marcar tu punto dentro de Catacaos.
                   </Text>
                 </View>
               ) : null}
 
-              {/* Mapa interactivo delimitado al distrito de Castilla */}
+              {/* Mapa interactivo delimitado al distrito de Catacaos */}
               <View style={styles.mapWrap}>
                 <MapPicker
                   ref={mapRef}
                   initial={
                     zonaSeleccionada?.center_lat != null && zonaSeleccionada?.center_lng != null
                       ? { lat: zonaSeleccionada.center_lat, lng: zonaSeleccionada.center_lng }
-                      : CASTILLA_CENTER
+                      : DEFAULT_CENTER
                   }
                   height={220}
-                  outline={CASTILLA_OUTLINE}
+                  outline={PRIMARY_AREA.outline}
                   maxZoom={18}
                   initialZoom={12}
                   zones={mapZones}
@@ -592,7 +591,7 @@ export default function Register() {
                 />
                 <View style={styles.mapBadge}>
                   <Ionicons name="shield-checkmark-outline" size={13} color={colors.azul} />
-                  <Text style={styles.mapBadgeText}>Distrito de Castilla</Text>
+                  <Text style={styles.mapBadgeText}>Distrito de Catacaos</Text>
                 </View>
               </View>
 

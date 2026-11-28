@@ -9,7 +9,15 @@ import { Screen } from '@/components/Screen';
 import { usePalette } from '@/hooks/usePalette';
 import { useAttendReport, useInfiniteReports, useReleaseReport, useRequestBackup, useResolveReport, useServices } from '@/hooks/useData';
 import type { IconName } from '@/i18n/icons';
-import { resourceLabel, serviceLabel } from '@/i18n/labels';
+import {
+  REPORT_CATEGORIES,
+  escalationMinutes,
+  reportCategoryIcon,
+  reportCategoryLabel,
+  resourceLabel,
+  serviceLabel,
+  waterLevelLabel,
+} from '@/i18n/labels';
 import { selectEmergencyActive, useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { VulnerabilityReport } from '@/types';
@@ -56,7 +64,12 @@ export default function Emergencia() {
   const [confirmarUnirse, setConfirmarUnirse] = useState<VulnerabilityReport | null>(null);
   const userId = useAppStore((s) => s.userId);
   const [menuReporte, setMenuReporte] = useState<VulnerabilityReport | null>(null);
-  const items = reportes.data?.items ?? [];
+  // Lo más grave primero (persona atrapada, vivienda en riesgo...); a igual gravedad, lo más reciente.
+  const items = [...(reportes.data?.items ?? [])].sort(
+    (a, b) =>
+      REPORT_CATEGORIES.indexOf(a.category) - REPORT_CATEGORIES.indexOf(b.category) ||
+      b.reportedAt.localeCompare(a.reportedAt),
+  );
   const total = reportes.data?.total ?? 0;
   const canResolve = reportes.data?.canResolve ?? false;
 
@@ -80,11 +93,25 @@ export default function Emergencia() {
       </View>
 
       <AppButton
-        label="Reportar vecino en riesgo"
+        label="Reportar emergencia"
         variant="danger"
         icon="alert-circle-outline"
         onPress={() => router.push('/reportar')}
       />
+      <AppButton
+        label="Albergues y puntos seguros"
+        variant="secondary"
+        icon="home-outline"
+        onPress={() => router.push('/albergues')}
+      />
+      {canResolve ? (
+        <AppButton
+          label="Panel municipal (mapa de calor)"
+          variant="secondary"
+          icon="map-outline"
+          onPress={() => router.push('/panel')}
+        />
+      ) : null}
 
       <Text style={[styles.seccion, { color: p.text }]}>Servicios de apoyo</Text>
       {servicios.data?.length ? (
@@ -134,7 +161,7 @@ export default function Emergencia() {
           <Estado
             loading={reportes.isLoading}
             error={reportes.error}
-            vacio={{ icon: 'people-outline', title: 'Sin reportes', message: 'Nadie ha reportado vecinos en riesgo en tu zona.' }}
+            vacio={{ icon: 'people-outline', title: 'Sin reportes', message: 'Nadie ha reportado emergencias en tu zona.' }}
           />
         }
         onEndReached={() => {
@@ -156,6 +183,22 @@ export default function Emergencia() {
               >
                 <Ionicons name="ellipsis-vertical" size={18} color={colors.azul} />
               </Pressable>
+            </View>
+            <View style={[styles.categoria, { backgroundColor: r.category === 'persona_atrapada' || r.category === 'vivienda_riesgo' ? colors.rojo : colors.rojoSuave }]}>
+              <Ionicons
+                name={reportCategoryIcon[r.category]}
+                size={16}
+                color={r.category === 'persona_atrapada' || r.category === 'vivienda_riesgo' ? colors.blanco : colors.rojo}
+              />
+              <Text
+                style={[
+                  styles.categoriaTexto,
+                  { color: r.category === 'persona_atrapada' || r.category === 'vivienda_riesgo' ? colors.blanco : colors.rojo },
+                ]}
+              >
+                {reportCategoryLabel[r.category]}
+                {r.waterLevel ? ` · agua ${waterLevelLabel[r.waterLevel].toLowerCase()}` : ''}
+              </Text>
             </View>
             <Text style={[styles.cuerpo, { color: p.body }]}>{r.description}</Text>
             {r.affectedName ? (
@@ -192,7 +235,7 @@ export default function Emergencia() {
               <View style={styles.escalado}>
                 <Ionicons name="warning" size={18} color={colors.rojo} />
                 <Text style={[styles.detalle, { color: colors.rojo, fontFamily: fonts.semiBold, flex: 1 }]}>
-                  Sin atender hace más de 15 min. Si es grave, llama a emergencias.
+                  Sin atender hace más de {escalationMinutes(r.category, r.waterLevel)} min. Si es grave, llama a emergencias.
                 </Text>
               </View>
             ) : null}
@@ -325,6 +368,17 @@ const styles = StyleSheet.create({
   atendiendo: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.sm },
   escalado: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.sm },
   reporteHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  categoria: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginVertical: 6,
+  },
+  categoriaTexto: { fontFamily: fonts.bold, fontSize: 13 },
   menuBtn: {
     width: 34,
     height: 34,

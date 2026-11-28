@@ -5,12 +5,14 @@ import {
   createFavorSchema,
   type CreateFavorDTO,
   createEmergencyReportSchema,
+  type CreateEmergencyReportDTO,
   createVouchSchema,
   type SyncOperationDTO,
 } from '../utils/validators';
 import { logger } from '../utils/logger';
+import { emergencyService } from './emergency.service';
 import { favorService } from './favor.service';
-import { assertProfileInUserZone, resolveUserZone } from './zoneAccess';
+import { assertProfileInUserZone } from './zoneAccess';
 
 export interface SyncProcessResult {
   client_id: string;
@@ -238,57 +240,15 @@ export class SyncService {
   }
 
   /**
-   * Inserción real para reportes de vulnerabilidad (con redondeo de 3 decimales)
+   * Inserción real para reportes: mismo camino que POST /emergency/reports (zona, redondeo a ~110 m,
+   * categoría, límite por hora y hora real de captura). La idempotencia ya la resolvió sync_operations.
    */
   private async executeCreateVulnerabilityReport(
     supabase: SupabaseClient<Database>,
     userId: string,
-    payload: any
+    payload: CreateEmergencyReportDTO
   ): Promise<Record<string, unknown>> {
-    // La idempotencia de reportes ya se resolvió con sync_operations en processSyncBatch.
-    const zoneId = await resolveUserZone(supabase, userId);
-
-    const rawLat = payload.lat ?? payload.approx_lat;
-    const rawLng = payload.lng ?? payload.approx_lng;
-
-    const approx_lat =
-      typeof rawLat === 'number' && !isNaN(rawLat)
-        ? Math.round(rawLat * 1000) / 1000
-        : null;
-
-    const approx_lng =
-      typeof rawLng === 'number' && !isNaN(rawLng)
-        ? Math.round(rawLng * 1000) / 1000
-        : null;
-
-    const { data, error } = await supabase
-      .from('vulnerability_reports')
-      .insert({
-        reporter_user_id: userId,
-        zone_id: zoneId,
-        approx_lat,
-        approx_lng,
-        description: payload.description,
-        needs: payload.needs || [],
-        status: 'activo',
-        is_anonymous: Boolean(payload.is_anonymous),
-        affected_name: payload.affected_name || null,
-        location_detail: payload.location_detail || null,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      throw dbError('Error al insertar reporte en sincronización', error);
-    }
-
-    if (data.is_anonymous) {
-      const copy: Record<string, unknown> = { ...data };
-      delete copy.reporter_user_id;
-      return copy;
-    }
-
-    return data as Record<string, unknown>;
+    return emergencyService.createReport(supabase, userId, payload);
   }
 
   /**

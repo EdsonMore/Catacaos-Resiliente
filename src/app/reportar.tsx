@@ -11,30 +11,52 @@ import { Screen } from '@/components/Screen';
 import { ToggleRow } from '@/components/ToggleRow';
 import { usePalette } from '@/hooks/usePalette';
 import { useCreateReport } from '@/hooks/useData';
-import { resourceLabel } from '@/i18n/labels';
-import type { ResourceType } from '@/types';
+import {
+  REPORT_CATEGORIES,
+  WATER_LEVELS,
+  escalationMinutes,
+  reportCategoryIcon,
+  reportCategoryLabel,
+  resourceLabel,
+  waterLevelLabel,
+} from '@/i18n/labels';
+import type { ReportCategory, ResourceType, WaterLevel } from '@/types';
 import { colors, fonts, radius, spacing } from '@/theme';
-import { searchCastillaAddresses, type CastillaAddressItem } from '@/utils/castillaAddresses';
+import { searchAddresses, type AddressItem } from '@/utils/catacaosAddresses';
 
 const necesidades = Object.keys(resourceLabel) as ResourceType[];
+
+// Sin señal el GPS puede tardar mucho en fijar: se espera 10 s y luego se usa la última posición conocida.
+async function posicionConTope(): Promise<{ lat: number; lng: number } | null> {
+  const { status } = await Location.requestForegroundPermissionsAsync();
+  if (status !== 'granted') return null;
+  const tope = new Promise<null>((resolve) => setTimeout(() => resolve(null), 10_000));
+  const pos =
+    (await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), tope])) ??
+    (await Location.getLastKnownPositionAsync());
+  return pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : null;
+}
 
 export default function Reportar() {
   const p = usePalette();
   const crear = useCreateReport();
+  const [categoria, setCategoria] = useState<ReportCategory | null>(null);
+  const [nivelAgua, setNivelAgua] = useState<WaterLevel | null>(null);
   const [descripcion, setDescripcion] = useState('');
   const [quien, setQuien] = useState('');
   const [donde, setDonde] = useState('');
   const [needs, setNeeds] = useState<ResourceType[]>([]);
   const [otraNecesidad, setOtraNecesidad] = useState('');
   const [anonimo, setAnonimo] = useState(true);
-  const [conUbicacion, setConUbicacion] = useState(false);
+  // En una inundación la ubicación aproximada es lo que permite ver el mapa de calor y llegar.
+  const [conUbicacion, setConUbicacion] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [sugerencias, setSugerencias] = useState<CastillaAddressItem[]>([]);
+  const [sugerencias, setSugerencias] = useState<AddressItem[]>([]);
   const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
   const [buscandoUbicacion, setBuscandoUbicacion] = useState(false);
   const [suggestedCoords, setSuggestedCoords] = useState<{ lat: number; lng: number } | null>(null);
 
-  // Autocompletado de vías y sectores restringido a Castilla (Piura)
+  // Autocompletado de vías y centros poblados de Catacaos (el catálogo local funciona sin señal)
   useEffect(() => {
     let activo = true;
     const timer = setTimeout(async () => {
@@ -49,7 +71,7 @@ export default function Reportar() {
 
       if (activo) setBuscandoUbicacion(true);
       try {
-        const res = await searchCastillaAddresses(q);
+        const res = await searchAddresses(q);
         if (activo) {
           setSugerencias(res);
           setMostrarSugerencias(res.length > 0);
@@ -77,25 +99,21 @@ export default function Reportar() {
   const toggleNeed = (n: ResourceType) =>
     setNeeds((prev) => (prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n]));
 
-  const obtenerUbicacion = async () => {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') return null;
-    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    return { lat: pos.coords.latitude, lng: pos.coords.longitude };
-  };
-
   const enviar = async () => {
     if (submitting || crear.isPending) return;
     setSubmitting(true);
     try {
       const location = conUbicacion
-        ? suggestedCoords || (await obtenerUbicacion().catch(() => null))
+        ? suggestedCoords || (await posicionConTope().catch(() => null))
         : null;
+      if (!categoria) return;
+      // Para reportar rápido, la descripción es opcional: sin ella se usa la categoría.
+      const base = descripcion.trim() || reportCategoryLabel[categoria];
       const { queued } = await crear.mutateAsync({
+        category: categoria,
+        waterLevel: nivelAgua,
         description:
-          needs.includes('otro') && otraNecesidad.trim()
-            ? `${descripcion.trim()} (Otra necesidad: ${otraNecesidad.trim()})`
-            : descripcion.trim(),
+          needs.includes('otro') && otraNecesidad.trim() ? `${base} (Otra necesidad: ${otraNecesidad.trim()})` : base,
         needs,
         affectedName: quien,
         locationDetail: donde,
@@ -110,7 +128,7 @@ export default function Reportar() {
     }
   };
 
-  const seleccionarSugerencia = (item: CastillaAddressItem) => {
+  const seleccionarSugerencia = (item: AddressItem) => {
     setDonde(item.title);
     if (item.coords) {
       setSuggestedCoords(item.coords);
@@ -120,11 +138,50 @@ export default function Reportar() {
 
   return (
     <Screen>
-      <Text style={[styles.label, { color: p.text }]}>¿Qué está pasando?</Text>
+      <Text style={[styles.label, { color: p.text, marginTop: 0 }]}>¿Qué está pasando?</Text>
+      <View style={styles.categorias}>
+        {REPORT_CATEGORIES.map((c) => {
+          const activa = categoria === c;
+          const critica = c === 'persona_atrapada' || c === 'vivienda_riesgo';
+          return (
+            <Pressable
+              key={c}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: activa }}
+              onPress={() => setCategoria(c)}
+              style={[
+                styles.categoria,
+                { borderColor: activa ? colors.rojo : p.border, backgroundColor: activa ? colors.rojoSuave : colors.blanco },
+              ]}
+            >
+              <Ionicons name={reportCategoryIcon[c]} size={24} color={critica || activa ? colors.rojo : colors.azul} />
+              <Text style={[styles.categoriaTexto, { color: p.text }]}>{reportCategoryLabel[c]}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {categoria ? (
+        <Text style={[styles.nota, { color: p.muted }]}>
+          Si nadie se suma a ayudar en {escalationMinutes(categoria, nivelAgua)} min, se vuelve a avisar a toda tu zona.
+        </Text>
+      ) : null}
+
+      {categoria === 'calle_inundada' ? (
+        <>
+          <Text style={[styles.label, { color: p.text }]}>¿Hasta dónde llega el agua?</Text>
+          <View style={styles.chips}>
+            {WATER_LEVELS.map((w) => (
+              <Chip key={w} label={waterLevelLabel[w]} selected={nivelAgua === w} onPress={() => setNivelAgua(w)} />
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      <Text style={[styles.label, { color: p.text }]}>Cuéntanos más (opcional)</Text>
       <TextInput
         value={descripcion}
         onChangeText={setDescripcion}
-        placeholder="Ej: Adulta mayor sola, sin agua desde ayer"
+        placeholder="Ej: Familia con niños en el techo, el agua sigue subiendo"
         placeholderTextColor={colors.gris}
         multiline
         maxLength={500}
@@ -157,7 +214,7 @@ export default function Reportar() {
         onFocus={() => {
           if (sugerencias.length > 0) setMostrarSugerencias(true);
         }}
-        placeholder="Ej: Av. Guardia Civil o Jr. Ayacucho, Castilla"
+        placeholder="Ej: Jr. Ica, Monte Sullón o Simbilá"
         placeholderTextColor={colors.gris}
         maxLength={200}
         style={[styles.inputLinea, { borderColor: p.border, color: p.text }]}
@@ -166,7 +223,7 @@ export default function Reportar() {
       {mostrarSugerencias && sugerencias.length > 0 ? (
         <View style={[styles.sugerenciasBox, { borderColor: p.border, backgroundColor: colors.blanco }]}>
           <Text style={[styles.sugerenciasTitulo, { color: p.muted }]}>
-            Calles y sectores en Castilla
+            Calles y centros poblados de Catacaos
           </Text>
           {sugerencias.map((item, idx) => (
             <Pressable
@@ -224,8 +281,10 @@ export default function Reportar() {
         variant="primary"
         onPress={enviar}
         disabled={
-          descripcion.trim().length < 5 ||
-          donde.trim().length < 5 ||
+          !categoria ||
+          (categoria === 'calle_inundada' && !nivelAgua) ||
+          (descripcion.trim().length > 0 && descripcion.trim().length < 5) ||
+          (donde.trim().length < 5 && !conUbicacion) ||
           (needs.includes('otro') && otraNecesidad.trim().length < 3) ||
           submitting ||
           crear.isPending
@@ -314,6 +373,18 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },
+  categorias: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
+  categoria: {
+    width: '48%',
+    flexGrow: 1,
+    minHeight: 72,
+    borderWidth: 2,
+    borderRadius: radius.md,
+    padding: 10,
+    gap: 4,
+    justifyContent: 'center',
+  },
+  categoriaTexto: { fontFamily: fonts.semiBold, fontSize: 15, lineHeight: 19 },
   nota: { fontFamily: fonts.regular, fontSize: 14, marginTop: 4, marginBottom: spacing.md },
   overlay: { flex: 1, backgroundColor: 'rgba(19, 46, 102, 0.5)', justifyContent: 'center', padding: spacing.lg },
   modalCard: { backgroundColor: colors.blanco, borderRadius: radius.xl, padding: spacing.lg, width: '100%', maxWidth: 400, alignSelf: 'center', gap: spacing.sm },

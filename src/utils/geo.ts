@@ -1,4 +1,5 @@
 import { CASTILLA_OUTLINE } from './castillaOutline';
+import { CATACAOS_OUTLINE } from './catacaosOutline';
 
 export type Coords = { lat: number; lng: number };
 
@@ -7,26 +8,27 @@ export function roundForReport(c: Coords): Coords {
   return { lat: Number(c.lat.toFixed(3)), lng: Number(c.lng.toFixed(3)) };
 }
 
-// Centro aproximado de Castilla (Piura), para centrar el mapa antes de que el usuario elija un punto.
-export const CASTILLA_CENTER: Coords = { lat: -5.1116108, lng: -80.5354521 };
+export type ServiceArea = { key: string; name: string; center: Coords; outline: [number, number][] };
 
-// Límites geográficos del distrito de Castilla (Piura) para delimitar el mapa y la detección.
-export const CASTILLA_BOUNDS: [[number, number], [number, number]] = [
-  [-5.26, -80.665], // Suroeste (límite sur con Catacaos / oeste con río Piura)
-  [-4.95, -80.35],  // Noreste (límite norte con Tambogrande / este con Chulucanas)
+// Distritos atendidos. El primero es el principal (Catacaos): centra los mapas y es la zona por defecto.
+// Para sumar un distrito (Piura, Veintiséis de Octubre...) agrega aquí su contorno y en la base una
+// fila en public.zones con el mismo contorno en `boundary` (ver migración 0040).
+export const SERVICE_AREAS: ServiceArea[] = [
+  { key: 'catacaos', name: 'Catacaos', center: { lat: -5.26548, lng: -80.67608 }, outline: CATACAOS_OUTLINE },
+  { key: 'castilla', name: 'Castilla', center: { lat: -5.1116108, lng: -80.5354521 }, outline: CASTILLA_OUTLINE },
 ];
 
-// Comprueba si una coordenada está dentro del distrito de Castilla.
-export function isWithinCastilla(coords: Coords): boolean {
-  if (
-    coords.lat < CASTILLA_BOUNDS[0][0] ||
-    coords.lat > CASTILLA_BOUNDS[1][0] ||
-    coords.lng < CASTILLA_BOUNDS[0][1] ||
-    coords.lng > CASTILLA_BOUNDS[1][1]
-  ) {
-    return false;
-  }
-  return pointInPolygon(coords, CASTILLA_OUTLINE);
+export const PRIMARY_AREA = SERVICE_AREAS[0];
+// Plaza de Armas de Catacaos: centra el mapa antes de que el usuario elija un punto.
+export const DEFAULT_CENTER: Coords = PRIMARY_AREA.center;
+
+// Distrito atendido que contiene la coordenada, o null si está fuera de todos.
+export function serviceAreaAt(coords: Coords): ServiceArea | null {
+  return SERVICE_AREAS.find((a) => pointInPolygon(coords, a.outline)) ?? null;
+}
+
+export function isWithinServiceArea(coords: Coords): boolean {
+  return serviceAreaAt(coords) !== null;
 }
 
 // Ray casting: cuenta cuántas aristas cruza un rayo horizontal desde el punto.

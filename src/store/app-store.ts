@@ -18,7 +18,7 @@ type AppState = {
   hydrated: boolean;
   // Estado real de la zona según el backend.
   serverEmergency: boolean;
-  // Interruptor de Perfil para simular la emergencia en la demo.
+  // Modo Catacaos: emergencia por defecto mientras dure la temporada de lluvias. Perfil puede apagarlo.
   simulatedEmergency: boolean;
   emergencyReason: string;
   // Interruptor para simular modo sin señal (offline) durante la presentación.
@@ -42,8 +42,8 @@ export const useAppStore = create<AppState>((set) => ({
   userEmail: null,
   hydrated: false,
   serverEmergency: false,
-  simulatedEmergency: false,
-  emergencyReason: 'Lluvias intensas e inundación en el sector',
+  simulatedEmergency: true,
+  emergencyReason: 'Lluvias intensas e inundaciones en Catacaos',
   simulatedOffline: false,
   isOnline: true,
   setSession: ({ token, userId, zoneId, userFullName = null, userEmail = null }) =>

@@ -121,6 +121,9 @@ export function mapReport(r: BackendReport): VulnerabilityReport {
     responders: (r.responders ?? []).map((x) => ({ id: x.user_id, name: x.user?.full_name ?? 'Un vecino' })),
     helpRequestedAt: r.help_requested_at ?? null,
     escalatedAt: r.escalated_at ?? null,
+    category: r.category ?? 'otro',
+    waterLevel: r.water_level ?? null,
+    reportedAt: r.reported_at ?? r.created_at,
   };
 }
 

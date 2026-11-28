@@ -16,6 +16,12 @@ export function getDb() {
           created_at TEXT NOT NULL,
           user_id TEXT
         );
+        -- Últimas respuestas buenas (alertas, albergues) para mostrarlas sin señal.
+        CREATE TABLE IF NOT EXISTS cache (
+          key TEXT PRIMARY KEY NOT NULL,
+          value TEXT NOT NULL,
+          saved_at TEXT NOT NULL
+        );
       `);
       // Bases creadas antes de existir user_id: se agrega la columna si falta.
       // Esas filas quedan sin dueño y no se envían (no se sabe a qué vecino pertenecen).
