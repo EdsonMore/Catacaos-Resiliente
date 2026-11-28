@@ -1,19 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { AppButton } from '@/components/AppButton';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
+import { SenamhiCard } from '@/components/SenamhiCard';
 import { SignalDot } from '@/components/SignalIndicator';
 import { Wordmark } from '@/components/Wordmark';
 import { usePalette } from '@/hooks/usePalette';
 import { useReports, useRivers, useShelters, useUnreadNotificationCount, useZones } from '@/hooks/useData';
-import type { IconName } from '@/i18n/icons';
-import { REPORT_CATEGORIES, reportCategoryIcon, reportCategoryLabel, riverLevelColor, riverLevelLabel } from '@/i18n/labels';
+import { reportCategoryIcon, reportCategoryLabel, riverLevelColor, riverLevelLabel } from '@/i18n/labels';
 import { selectEmergencyActive, useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, shadow, spacing } from '@/theme';
 import { timeAgo } from '@/utils/time';
-
-type Tile = { title: string; desc: string; icon: IconName; onPress: () => void; tone?: 'normal' | 'alerta' };
 
 const EMERGENCY_PHONES = [
   { label: 'Policía', phone: '105' },
@@ -21,34 +20,8 @@ const EMERGENCY_PHONES = [
   { label: 'SAMU', phone: '106' },
 ];
 
-const TILES: Tile[] = [
-  { title: 'Reportar emergencia', desc: 'Inundación, casa en riesgo, persona atrapada', icon: 'alert-circle-outline', onPress: () => router.push('/reportar'), tone: 'alerta' },
-  { title: 'Albergues', desc: 'Puntos seguros más cercanos', icon: 'home-outline', onPress: () => router.push('/albergues') },
-  { title: 'Ayudar a un vecino', desc: 'Reportes activos de tu zona', icon: 'hand-left-outline', onPress: () => router.push('/emergencia') },
-  { title: 'Recursos críticos', desc: 'Pide u ofrece agua, medicinas, transporte', icon: 'water-outline', onPress: () => router.push('/recursos') },
-];
-
 function llamar(phone: string) {
   Linking.openURL(`tel:${phone}`).catch(() => Alert.alert('No se pudo llamar', `Marca manualmente: ${phone}`));
-}
-
-function ActionTile({ title, desc, icon, onPress, tone = 'normal' }: Tile) {
-  const p = usePalette();
-  const alerta = tone === 'alerta';
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}. ${desc}`}
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
-    >
-      <View style={[styles.tileIcon, { backgroundColor: alerta ? colors.rojoSuave : p.highlight }]}>
-        <Ionicons name={icon} size={26} color={alerta ? colors.rojo : p.text} />
-      </View>
-      <Text style={[styles.tileTitle, { color: alerta ? colors.rojo : p.text }]}>{title}</Text>
-      <Text style={[styles.tileDesc, { color: p.muted }]}>{desc}</Text>
-    </Pressable>
-  );
 }
 
 export default function Inicio() {
@@ -66,13 +39,7 @@ export default function Inicio() {
 
   const sinAtender = reportes.filter((r) => r.responders.length === 0).length;
   const alberguesAbiertos = albergues.filter((a) => a.status === 'abierto').length;
-  const urgentes = [...reportes]
-    .sort(
-      (a, b) =>
-        REPORT_CATEGORIES.indexOf(a.category) - REPORT_CATEGORIES.indexOf(b.category) ||
-        b.reportedAt.localeCompare(a.reportedAt),
-    )
-    .slice(0, 3);
+  const recientes = [...reportes].sort((a, b) => b.reportedAt.localeCompare(a.reportedAt)).slice(0, 3);
 
   return (
     <Screen>
@@ -105,29 +72,31 @@ export default function Inicio() {
         </Pressable>
       </View>
 
-      <View style={[styles.hero, { backgroundColor: emergency ? colors.rojo : colors.azul }]}>
-        <View style={styles.heroBlob} />
-        <Text style={styles.heroKicker}>{emergency ? 'Modo Catacaos · emergencia activa' : 'Temporada de lluvias'}</Text>
-        <Text style={styles.heroTitle}>
-          {emergency ? emergencyReason || 'Tu zona necesita apoyo' : 'Prepárate: ubica tu albergue y ten tu mochila lista'}
-        </Text>
-        <Text style={styles.heroText}>Si es urgente, llama directo a las líneas de emergencia:</Text>
-        <View style={styles.callRow}>
-          {EMERGENCY_PHONES.map((e) => (
-            <Pressable
-              key={e.phone}
-              accessibilityRole="button"
-              accessibilityLabel={`Llamar a ${e.label}, ${e.phone}`}
-              onPress={() => llamar(e.phone)}
-              style={({ pressed }) => [styles.callPill, pressed && { opacity: 0.85 }]}
-            >
-              <Ionicons name="call" size={16} color={colors.rojo} />
-              <Text style={styles.callText}>{e.phone}</Text>
-              <Text style={styles.callLabel}>{e.label}</Text>
-            </Pressable>
-          ))}
+      {emergency ? (
+        <View style={styles.emergencia} accessibilityRole="alert">
+          <Ionicons name="warning" size={22} color={colors.blanco} />
+          <Text style={styles.emergenciaTexto} numberOfLines={2}>
+            {emergencyReason || 'Emergencia activa en tu zona'}
+          </Text>
         </View>
+      ) : null}
+      <View style={styles.callRow}>
+        {EMERGENCY_PHONES.map((e) => (
+          <Pressable
+            key={e.phone}
+            accessibilityRole="button"
+            accessibilityLabel={`Llamar a ${e.label}, ${e.phone}`}
+            onPress={() => llamar(e.phone)}
+            style={({ pressed }) => [styles.callPill, { borderColor: p.border }, pressed && { opacity: 0.85 }]}
+          >
+            <Ionicons name="call" size={16} color={colors.rojo} />
+            <Text style={styles.callText}>{e.phone}</Text>
+            <Text style={[styles.callLabel, { color: p.muted }]}>{e.label}</Text>
+          </Pressable>
+        ))}
       </View>
+
+      <SenamhiCard />
 
       <View style={[styles.pulseStrip, { borderColor: p.border }]}>
         <Pressable accessibilityRole="button" style={styles.pulseMetric} onPress={() => router.push('/emergencia')}>
@@ -171,16 +140,14 @@ export default function Inicio() {
         </Pressable>
       ) : null}
 
-      <View style={[styles.grid, { marginTop: spacing.lg }]}>
-        {TILES.map((t) => (
-          <ActionTile key={t.title} {...t} />
-        ))}
+      <View style={{ marginTop: spacing.md }}>
+        <AppButton label="Reportar emergencia" variant="danger" icon="alert-circle-outline" onPress={() => router.push('/reportar')} />
       </View>
 
-      {urgentes.length ? (
+      {recientes.length ? (
         <>
-          <SectionHeader title="Lo más urgente en tu zona" actionLabel="Ver todos" onAction={() => router.push('/emergencia')} />
-          {urgentes.map((r) => (
+          <SectionHeader title="Reportes recientes" actionLabel="Ver en el mapa" onAction={() => router.push('/mapa')} />
+          {recientes.map((r) => (
             <Pressable
               key={r.id}
               accessibilityRole="button"
@@ -230,19 +197,17 @@ const styles = StyleSheet.create({
   zonaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   zona: { fontFamily: fonts.medium, fontSize: 18 },
 
-  hero: { borderRadius: radius.xl, padding: spacing.lg, overflow: 'hidden', ...shadow },
-  heroBlob: {
-    position: 'absolute',
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    right: -55,
-    top: -65,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+  emergencia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.rojo,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: spacing.sm,
   },
-  heroKicker: { fontFamily: fonts.semiBold, fontSize: 18, textTransform: 'uppercase', letterSpacing: 0.8, color: '#FFE3DC' },
-  heroTitle: { fontFamily: fonts.bold, fontSize: 28, color: colors.blanco, marginTop: 6, lineHeight: 32 },
-  heroText: { fontFamily: fonts.regular, fontSize: 18, color: '#E7ECF7', marginTop: 8, lineHeight: 28 },
+  emergenciaTexto: { flex: 1, fontFamily: fonts.bold, fontSize: 18, lineHeight: 25, color: colors.blanco },
 
   pulseStrip: {
     flexDirection: 'row',
@@ -261,30 +226,22 @@ const styles = StyleSheet.create({
   pulseLabel: { fontFamily: fonts.medium, fontSize: 16, marginTop: 2 },
   pulseDivider: { width: 1, height: 26, backgroundColor: colors.grisBorde },
 
-  callRow: { flexDirection: 'row', gap: 8, marginTop: spacing.md },
+  callRow: { flexDirection: 'row', gap: 8 },
   callPill: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.blanco,
-    borderRadius: radius.md,
-    paddingVertical: 10,
-    minHeight: 64,
     justifyContent: 'center',
-  },
-  callText: { fontFamily: fonts.bold, fontSize: 20, color: colors.rojo, marginTop: 2 },
-  callLabel: { fontFamily: fonts.medium, fontSize: 18, color: colors.texto },
-
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  tile: {
-    width: '48.5%',
+    gap: 4,
     backgroundColor: colors.blanco,
-    borderRadius: radius.lg,
-    padding: 16,
-    minHeight: 150,
-    ...shadow,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    minHeight: 48,
+    paddingHorizontal: 6,
   },
-  tileIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  tileTitle: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 28 },
+  callText: { fontFamily: fonts.bold, fontSize: 18, color: colors.rojo },
+  callLabel: { fontFamily: fonts.medium, fontSize: 15 },
+
   tileDesc: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 25, marginTop: 4 },
   reporte: {
     flexDirection: 'row',

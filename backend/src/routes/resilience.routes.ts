@@ -5,6 +5,7 @@ import {
   createRiverReadingSchema,
   createSupplyPointSchema,
   createWeatherAlertSchema,
+  healthCentersQuerySchema,
   pushTokenSchema,
   updateSupplyPointSchema,
   validate,
@@ -21,6 +22,9 @@ import {
   setSupplyPointActive,
 } from '../services/resilience.service';
 import { savePushToken } from '../services/push.service';
+import { getSenamhiFeed } from '../services/senamhi.service';
+import { nearestHealthCenters } from '../services/healthCenters.service';
+import { IPRESS_SOURCE } from '../data/ipressPiura';
 
 // Catacaos-Resiliente: alertas tempranas (SENAMHI), albergues, panel municipal y tokens push.
 const router = Router();
@@ -80,6 +84,37 @@ router.post('/rivers', requireAuth, validate(createRiverReadingSchema), async (r
   } catch (e) {
     next(e);
   }
+});
+
+/**
+ * @openapi
+ * /senamhi/avisos:
+ *   get:
+ *     summary: Avisos meteorológicos vigentes leídos de senamhi.gob.pe (caché 10 min). live=false si SENAMHI no respondió.
+ *     tags: [Catacaos-Resiliente]
+ */
+router.get('/senamhi/avisos', requireAuth, async (_req, res, next) => {
+  try {
+    res.json({ success: true, data: await getSenamhiFeed(), code: 200 });
+  } catch (e) {
+    next(e);
+  }
+});
+
+/**
+ * @openapi
+ * /health-centers:
+ *   get:
+ *     summary: Hospitales, centros de salud y postas (RENIPRESS) a menos de radius_km (5 por defecto), del más cercano al más lejano
+ *     tags: [Catacaos-Resiliente]
+ *     parameters:
+ *       - { in: query, name: lat, required: true, schema: { type: number } }
+ *       - { in: query, name: lng, required: true, schema: { type: number } }
+ *       - { in: query, name: radius_km, schema: { type: number, default: 5 } }
+ */
+router.get('/health-centers', requireAuth, validate(healthCentersQuerySchema, 'query'), (req, res) => {
+  const { lat, lng, radius_km } = req.query as unknown as { lat: number; lng: number; radius_km: number };
+  res.json({ success: true, data: nearestHealthCenters({ lat, lng }, radius_km), source: IPRESS_SOURCE, code: 200 });
 });
 
 /**

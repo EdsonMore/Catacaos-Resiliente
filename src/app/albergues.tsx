@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Linking, StyleSheet, Text, View } from 'react-native';
+import { comoLlegar } from '@/utils/location';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton } from '@/components/AppButton';
@@ -22,16 +23,6 @@ function rumbo(a: Coords, b: Coords): string {
   const x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lng - a.lng));
   const grados = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
   return RUMBOS[Math.round(grados / 45) % 8];
-}
-
-function comoLlegar(destino: Coords) {
-  const url =
-    Platform.OS === 'ios'
-      ? `http://maps.apple.com/?daddr=${destino.lat},${destino.lng}&dirflg=w`
-      : `https://www.google.com/maps/dir/?api=1&destination=${destino.lat},${destino.lng}&travelmode=walking`;
-  Linking.openURL(url).catch(() =>
-    Alert.alert('No se pudo abrir el mapa', 'Sigue la dirección y el rumbo que aparecen en la tarjeta.'),
-  );
 }
 
 export default function Albergues() {

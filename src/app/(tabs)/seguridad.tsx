@@ -24,7 +24,7 @@ const ACCESOS: { title: string; icon: IconName; href: string; tono?: 'alerta' }[
   { title: 'Agua y víveres', icon: 'basket', href: '/acopio' },
   { title: 'Grupos de apoyo', icon: 'people', href: '/grupos' },
   { title: 'Mascotas', icon: 'paw', href: '/mascotas' },
-  { title: 'Mapa', icon: 'map', href: '/mapa' },
+  { title: 'Ayudar a un vecino', icon: 'hand-left', href: '/emergencia' },
   { title: 'Recursos', icon: 'cube', href: '/recursos' },
 ];
 

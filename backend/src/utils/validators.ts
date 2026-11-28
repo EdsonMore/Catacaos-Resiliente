@@ -50,6 +50,13 @@ export const longitudeSchema = z
   .min(-180, 'Longitud mínima: -180')
   .max(180, 'Longitud máxima: 180');
 
+// GET /health-centers?lat=&lng=&radius_km= (query llega como texto).
+export const healthCentersQuerySchema = z.object({
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+  radius_km: z.coerce.number().min(0.5).max(30).default(5),
+});
+
 // ============================================================================
 // DTOs PARA PERFIL Y AVISOS
 // ============================================================================

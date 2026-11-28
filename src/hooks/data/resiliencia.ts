@@ -4,6 +4,8 @@ import {
   createRiverReading,
   createWeatherAlert,
   getDashboard,
+  getSenamhiFeed,
+  listHealthCenters,
   listModeration,
   listRivers,
   listShelters,
@@ -87,14 +89,41 @@ export function usePublishAlert() {
   });
 }
 
-// Ríos y quebradas: regionales, se refrescan cada 5 min y se ven sin señal (copia en SQLite).
+// Avisos de senamhi.gob.pe (el backend los cachea 10 min): se refrescan cada 10 min y se ven sin señal.
+export function useSenamhi() {
+  const token = useAppStore((s) => s.token);
+  return useQuery({
+    queryKey: ['senamhi'],
+    enabled: Boolean(token),
+    queryFn: () => conCopiaOffline('senamhi', getSenamhiFeed),
+    refetchInterval: 10 * 60_000,
+    staleTime: 5 * 60_000,
+    gcTime: KEEP_LONG_MS,
+  });
+}
+
+// Hospitales y postas a 5 km. Coordenadas a 3 decimales (~110 m): la clave no cambia con cada paso.
+export function useHealthCenters(coords: { lat: number; lng: number } | null) {
+  const token = useAppStore((s) => s.token);
+  const lat = coords ? Number(coords.lat.toFixed(3)) : null;
+  const lng = coords ? Number(coords.lng.toFixed(3)) : null;
+  return useQuery({
+    queryKey: ['healthCenters', lat, lng],
+    enabled: Boolean(token && lat != null && lng != null),
+    queryFn: () => conCopiaOffline(`health:${lat},${lng}`, () => listHealthCenters(lat!, lng!)),
+    staleTime: FRESH_SLOW_MS,
+    gcTime: KEEP_LONG_MS,
+  });
+}
+
+// Ríos y quebradas: regionales, se refrescan cada 10 min y se ven sin señal (copia en SQLite).
 export function useRivers() {
   const token = useAppStore((s) => s.token);
   return useQuery({
     queryKey: ['rivers'],
     enabled: Boolean(token),
     queryFn: () => conCopiaOffline('rivers', listRivers),
-    refetchInterval: 5 * 60_000,
+    refetchInterval: 10 * 60_000,
     staleTime: 60_000,
     gcTime: KEEP_LONG_MS,
   });
@@ -151,6 +180,7 @@ export function usePrefetchCriticalData() {
     void qc.prefetchQuery({ queryKey: ['alerts', zoneId], queryFn: () => conCopiaOffline(`alerts:${zoneId}`, listWeatherAlerts) });
     void qc.prefetchQuery({ queryKey: ['shelters', zoneId], queryFn: () => conCopiaOffline(`shelters:${zoneId}`, listShelters) });
     void qc.prefetchQuery({ queryKey: ['rivers'], queryFn: () => conCopiaOffline('rivers', listRivers) });
+    void qc.prefetchQuery({ queryKey: ['senamhi'], queryFn: () => conCopiaOffline('senamhi', getSenamhiFeed) });
     void qc.prefetchQuery({ queryKey: ['supplyPoints', zoneId], queryFn: () => conCopiaOffline(`supply:${zoneId}`, listSupplyPoints) });
   }, [qc, zoneId, isOnline]);
 }

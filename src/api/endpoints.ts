@@ -387,6 +387,45 @@ export const createWeatherAlert = (payload: {
 
 export const listShelters = () => api.get<BackendShelter[]>('/shelters');
 
+// Avisos vigentes leídos de senamhi.gob.pe por el backend. live=false: SENAMHI no respondió (datos de ejemplo).
+export interface SenamhiAviso {
+  number: string;
+  title: string;
+  level: AlertLevel;
+  issued_on: string;
+  valid_from: string;
+  valid_until: string;
+  duration: string;
+  url: string;
+  affects_piura: boolean;
+}
+export interface SenamhiFeed {
+  live: boolean;
+  fetched_at: string;
+  source_url: string;
+  forecast_url: string;
+  avisos: SenamhiAviso[];
+}
+export const getSenamhiFeed = () => api.get<SenamhiFeed>('/senamhi/avisos');
+
+// Establecimientos de salud (RENIPRESS) ordenados por distancia.
+export interface HealthCenter {
+  code: string;
+  name: string;
+  kind: 'hospital' | 'centro' | 'posta';
+  category: string | null;
+  institution: string;
+  district: string;
+  address: string | null;
+  phone: string | null;
+  schedule: string | null;
+  lat: number;
+  lng: number;
+  distance_m: number;
+}
+export const listHealthCenters = (lat: number, lng: number, radiusKm = 5) =>
+  api.get<HealthCenter[]>(`/health-centers?lat=${lat}&lng=${lng}&radius_km=${radiusKm}`);
+
 export type SupplyKind = 'cisterna' | 'acopio' | 'viveres';
 export interface BackendSupplyPoint {
   id: string;

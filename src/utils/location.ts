@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 import { useAppStore } from '@/store/app-store';
-import { Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 
 export const normalizeText = (text: string) =>
   text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -79,6 +79,17 @@ export function distanceKm(aLat: number, aLng: number, bLat: number, bLng: numbe
   const h =
     Math.sin(dLat / 2) ** 2 + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+// Abre la ruta a pie en la app de mapas del celular.
+export function comoLlegar(destino: { lat: number; lng: number }) {
+  const url =
+    Platform.OS === 'ios'
+      ? `http://maps.apple.com/?daddr=${destino.lat},${destino.lng}&dirflg=w`
+      : `https://www.google.com/maps/dir/?api=1&destination=${destino.lat},${destino.lng}&travelmode=walking`;
+  Linking.openURL(url).catch(() =>
+    Alert.alert('No se pudo abrir el mapa', 'Sigue la dirección y el rumbo que aparecen en la tarjeta.'),
+  );
 }
 
 export function openLocationSettings() {

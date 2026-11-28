@@ -26,7 +26,7 @@ export default function TabsLayout() {
   const pathname = usePathname();
   // El botón flotante de emergencia sobra donde ya se está reportando o en el centro de seguridad.
   const sinFab = pathname.endsWith('/reportar') || pathname.endsWith('/seguridad');
-  const enInicio = pathname.endsWith('/inicio');
+  const enInicio = pathname.endsWith('/inicio') || pathname.endsWith('/mapa');
 
   const bottomPadding = Math.max(insets.bottom, 12);
   const totalBarHeight = 76 + bottomPadding;
@@ -61,12 +61,14 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen
-          name="reportar"
+          name="mapa"
           options={{
-            title: 'Reportar',
-            tabBarIcon: ({ focused }) => <TabIcon focused={focused} on="alert-circle" off="alert-circle-outline" />,
+            title: 'Mapa',
+            tabBarIcon: ({ focused }) => <TabIcon focused={focused} on="map" off="map-outline" />,
           }}
         />
+        {/* Reportar sale de la barra: se abre con el botón flotante del mapa o el acceso de Inicio. */}
+        <Tabs.Screen name="reportar" options={{ title: 'Reportar', href: null }} />
         <Tabs.Screen
           name="seguridad"
           options={{

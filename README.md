@@ -65,7 +65,7 @@ Cuando se publica un aviso **naranja o rojo** del SENAMHI para Catacaos, aparece
 
 ## 3. Características principales
 
-- **Modo Catacaos.** La app arranca en modo emergencia, con colores de alerta y acciones rápidas en la pantalla de inicio: reportar, buscar albergue, ayudar a un vecino o llamar al 116, 106 o 105.
+- **Modo Catacaos.** La app arranca en modo emergencia, con colores de alerta. Desde Inicio se reporta o se llama al 116, 106 o 105 con un toque, y los albergues y la ayuda a vecinos están en Mi Seguridad.
 - **Panel Municipal.** Mapa de calor, indicadores de respuesta y publicación de alertas SENAMHI con aviso inmediato a la zona.
 - **Reportes por categoría.** Persona atrapada, vivienda en riesgo, calle inundada (con nivel del agua), colapso de desagüe y falta de agua potable.
 - **Escalamiento automático por prioridad.** Una persona atrapada no espera más de 5 minutos sin que toda la zona se entere.
@@ -87,7 +87,19 @@ Cuando se publica un aviso **naranja o rojo** del SENAMHI para Catacaos, aparece
 - **Mapa Lite.** Con mala señal, una lista de puntos con su distancia en lugar del mapa con mosaicos.
 - **Agua, víveres y acopio.** Puntos oficiales de cisternas y entrega de víveres, guardados en el celular para verse en modo avión.
 - **Fotos livianas.** Las fotos se comprimen a unos 200 KB. En los reportes son privadas (enlace firmado) y nunca retrasan un pedido de ayuda.
-- **Pensada para adultos mayores.** Letra base de 18 px, contraste de 7:1 (WCAG AAA), botones de 56 px y solo 3 pestañas: Inicio, Reportar y Mi Seguridad.
+- **Avisos SENAMHI en vivo.** El backend lee la tabla de [avisos meteorológicos](https://www.senamhi.gob.pe/?p=aviso-meteorologico) cada 10 min. Inicio muestra el aviso vigente más grave para Piura, con su nivel, sus fechas y enlaces al aviso y al [pronóstico](https://www.senamhi.gob.pe/?&p=pronostico-meteorologico). Si SENAMHI no responde, se usa la última copia buena y, si nunca respondió, un ejemplo rotulado como tal.
+- **Hospitales y postas cercanos.** Capa del mapa con los 154 hospitales, centros de salud y postas activos de la provincia de Piura, tomados del RENIPRESS (SUSALUD/MINSA, Datos Abiertos del Perú). El botón *Ver centros de salud cercanos* usa el GPS (o la ubicación guardada) y lista los que están a menos de 5 km, con botones para llamar y ver la ruta.
+- **Pensada para adultos mayores.** Letra base de 18 px, contraste de 7:1 (WCAG AAA), botones de 56 px y solo 3 pestañas: **Inicio**, **Mapa** y **Mi Seguridad**.
+
+### Navegación
+
+| Pestaña | Qué muestra |
+|---|---|
+| **Inicio** (`/inicio`) | Franja de emergencia y teléfonos 105/116/106 en una línea, aviso SENAMHI, pulso de reportes y albergues, ríos y quebradas, y los reportes recientes |
+| **Mapa** (`/mapa`) | Vista central: reportes, albergues y salud con filtros, botón flotante **Reportar** y *Ver centros de salud cercanos*. Con mala señal pasa a Mapa Lite |
+| **Mi Seguridad** (`/seguridad`) | Accesos a albergues, ríos, agua y víveres, grupos, mascotas, recursos y ayudar a un vecino, más la cuenta y el modo sin señal |
+
+`/reportar` sigue siendo una ruta dentro de las pestañas (oculta de la barra). Se abre desde el botón flotante del mapa, desde Inicio y desde Emergencia.
 
 ---
 
@@ -179,7 +191,20 @@ npx tsc --noEmit && npx expo lint                     # app
 cd backend && npm run typecheck && npm run lint && npm test   # backend
 ```
 
-> ℹ️ **Origen de los datos:** SENAMHI y ANA no ofrecen una API pública estable de avisos ni de caudales. El comité copia cada boletín oficial desde el panel municipal, con su enlace, y la app muestra la fuente y la hora de cada dato.
+`npm test` en la raíz corre la suite del backend.
+
+### 7.6 Endpoints de conciencia situacional
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `GET` | `/api/v1/senamhi/avisos` | Avisos vigentes de senamhi.gob.pe: `{ live, fetched_at, source_url, forecast_url, avisos: [{ number, title, level, valid_from, valid_until, url, affects_piura }] }`. Tiene 10 min de caché. `live: false` indica que son datos de ejemplo |
+| `GET` | `/api/v1/health-centers?lat=&lng=&radius_km=5` | Hospitales, centros de salud y postas a menos de `radius_km` (entre 0,5 y 30, 5 por defecto), del más cercano al más lejano, con `distance_m`, teléfono, horario y categoría |
+
+Ambos requieren sesión (`Authorization: Bearer …`). En la app, los avisos y los ríos se refrescan cada 10 min (`refetchInterval`) y se guardan para verse sin señal.
+
+**Actualizar el padrón de salud:** descarga el CSV más reciente del [RENIPRESS](https://www.datosabiertos.gob.pe/dataset/registro-nacional-de-entidades-prestadoras-de-servicios-de-salud-renipress) y ejecuta `cd backend && npx tsx scripts/import-ipress.ts RENIPRESS_<fecha>.csv`, que regenera `src/data/ipressPiura.ts`. El GeoServer de geominsa y Overpass bloquean las consultas automáticas, así que se trabaja con una copia del padrón en lugar de consultarlo en vivo.
+
+> ℹ️ **Origen de los datos:** SENAMHI no ofrece una API JSON. El backend lee su tabla HTML de avisos y, si el formato cambia, recurre a la caché y deja el error en los logs. ANA no publica caudales en una API: el comité copia cada boletín desde el panel municipal, con su enlace, y la app muestra la fuente y la hora de cada dato.
 
 ---
 

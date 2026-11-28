@@ -164,7 +164,7 @@ export type CrisisPoint = {
   id: string;
   lat: number;
   lng: number;
-  kind: 'emergencia' | 'albergue';
+  kind: 'emergencia' | 'albergue' | 'salud';
   label: string;
   // Solo albergues: false = lleno o cerrado.
   open?: boolean;
@@ -215,6 +215,7 @@ export function buildCrisisMapHtml(center: Coords, initialPoints: CrisisPoint[] 
   <div class="leg">
     <span class="leg-item"><span class="dot" style="background:#D32F2F"></span>Emergencias</span>
     <span class="leg-item"><span class="dot" style="background:#2E7D5B"></span>Albergues</span>
+    <span class="leg-item"><span class="dot" style="background:#1565C0"></span>Salud</span>
   </div>
   <div class="vacio" id="vacio">No hay puntos con estos filtros</div>
   <script>
@@ -258,14 +259,17 @@ export function buildCrisisMapHtml(center: Coords, initialPoints: CrisisPoint[] 
       if (p.kind === 'emergencia') {
         return '<svg ' + common + '><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
       }
+      if (p.kind === 'salud') {
+        return '<svg ' + common + '><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+      }
       // Albergue: casa.
       return '<svg ' + common + '><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>';
     }
 
     function buildPinIcon(p, isSelected) {
-      // Rojo con ondas: reporte de emergencia. Verde: albergue abierto. Gris: albergue lleno o cerrado.
+      // Rojo con ondas: reporte de emergencia. Verde: albergue abierto. Gris: albergue lleno o cerrado. Azul con cruz: salud.
       var isEmergency = p.kind === 'emergencia';
-      var bg = isEmergency ? '#D32F2F' : p.open === false ? '#9E9E9E' : '#2E7D5B';
+      var bg = isEmergency ? '#D32F2F' : p.kind === 'salud' ? '#1565C0' : p.open === false ? '#9E9E9E' : '#2E7D5B';
       var fg = '#ffffff';
       var isPedidoUrgente = false;
       var isUrgent = false;

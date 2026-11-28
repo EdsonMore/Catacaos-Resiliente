@@ -161,7 +161,6 @@ export default function RootLayout() {
           <Stack.Screen name="register" options={{ headerShown: true, title: 'Mi cuenta', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="emergencia" options={{ headerShown: true, title: 'Emergencia Catacaos' }} />
           <Stack.Screen name="recursos" options={{ headerShown: true, title: 'Recursos críticos', headerBackTitle: 'Atrás' }} />
-          <Stack.Screen name="mapa" options={{ headerShown: true, title: 'Mapa de la emergencia', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="albergues" options={{ headerShown: true, title: 'Albergues', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="panel" options={{ headerShown: true, title: 'Panel municipal', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="acopio" options={{ headerShown: true, title: 'Agua, víveres y acopio', headerBackTitle: 'Atrás' }} />
