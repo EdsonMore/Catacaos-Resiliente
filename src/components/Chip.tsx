@@ -36,5 +36,5 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     justifyContent: 'center',
   },
-  text: { fontSize: 15 },
+  text: { fontSize: 18 },
 });

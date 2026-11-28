@@ -84,7 +84,7 @@ export default function Emergencia() {
         <Image source={iconEmergencia} style={styles.iconoEmergencia} accessibilityLabel="Modo emergencia de Catacaos" />
         <View style={{ flex: 1 }}>
           <Text style={[styles.seccion, { color: p.text, marginTop: 0, marginBottom: 2 }]}>Ayuda cerca de ti</Text>
-          <Text style={{ color: p.muted, fontFamily: fonts.regular, fontSize: 15 }}>
+          <Text style={{ color: p.muted, fontFamily: fonts.regular, fontSize: 18 }}>
             {emergencyActive && emergencyReason
               ? `Alerta activa: ${emergencyReason}`
               : 'Vecinos y servicios de auxilio en tu zona.'}
@@ -359,11 +359,11 @@ const iconEmergencia = require('../../assets/brand/icon-emergencia.png');
 const styles = StyleSheet.create({
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: spacing.md },
   iconoEmergencia: { width: 64, height: 64, borderRadius: 14 },
-  seccion: { fontSize: 22, fontFamily: fonts.section, marginTop: spacing.md, marginBottom: spacing.sm },
-  nombre: { fontSize: 18, fontFamily: fonts.bold, marginBottom: 2 },
-  cuerpo: { fontSize: 16, fontFamily: fonts.regular, lineHeight: 22 },
-  detalle: { fontSize: 15, fontFamily: fonts.regular },
-  contador: { fontSize: 14, fontFamily: fonts.semiBold, marginBottom: spacing.sm },
+  seccion: { fontSize: 24, fontFamily: fonts.section, marginTop: spacing.md, marginBottom: spacing.sm },
+  nombre: { fontSize: 20, fontFamily: fonts.bold, marginBottom: 2 },
+  cuerpo: { fontSize: 18, fontFamily: fonts.regular, lineHeight: 28 },
+  detalle: { fontSize: 18, fontFamily: fonts.regular },
+  contador: { fontSize: 18, fontFamily: fonts.semiBold, marginBottom: spacing.sm },
   fila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   atendiendo: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.sm },
   escalado: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.sm },
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginVertical: 6,
   },
-  categoriaTexto: { fontFamily: fonts.bold, fontSize: 13 },
+  categoriaTexto: { fontFamily: fonts.bold, fontSize: 16 },
   menuBtn: {
     width: 34,
     height: 34,
@@ -390,5 +390,5 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(19, 46, 102, 0.5)', justifyContent: 'center', padding: spacing.lg },
   menuCard: { backgroundColor: colors.blanco, borderRadius: radius.xl, padding: spacing.lg, width: '100%', maxWidth: 400, alignSelf: 'center' },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 6 },
-  menuRowText: { fontFamily: fonts.semiBold, fontSize: 15 },
+  menuRowText: { fontFamily: fonts.semiBold, fontSize: 18 },
 });

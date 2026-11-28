@@ -97,6 +97,37 @@ Cuerpo de `POST /emergency/reports`:
 | `GET` | `/shelters` | vecino | Albergues de la zona (capacidad, ocupación, estado y servicios) |
 | `GET` | `/dashboard` | comité (su zona) / admin (región) | Panel municipal: reportes activos con coordenadas aproximadas, totales, zonas críticas, recursos, albergues y alertas |
 | `POST` | `/push-tokens` | vecino | Guarda el token Expo del celular `{ token, platform: ios\|android }` |
+| `GET` | `/rivers` | vecino | Última lectura de cada río y quebrada, el más grave primero |
+| `POST` | `/rivers` | comité / admin | Registra una lectura oficial `{ name, kind: rio\|quebrada, station?, flow_m3s?, threshold_orange_m3s?, threshold_red_m3s?, level?, notes?, measured_at, source, source_url? }`. Con caudal y umbrales el nivel se calcula solo. Si sube a naranja o rojo, avisa en la app y manda push a toda la región |
+
+`POST /alerts` acepta además `forecast_mm`, `observed_mm`, `observed_station`, `observed_at` y `source_url`. Los albergues traen `source`, `source_url`, `verified_at` y `capacity_unit` (`personas` · `carpas` · `familias`); `occupancy` puede ser `null` si la fuente no la informó.
+
+## Grupos de apoyo (privados, por invitación)
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `GET` | `/groups` | Mis grupos, con su código de invitación |
+| `POST` | `/groups` | Crea un grupo `{ name, sector? }`; quien lo crea queda como coordinador. Máximo 5 por vecino |
+| `POST` | `/groups/join` | Entra con `{ code }` (8 letras). Solo grupos de la propia zona; máximo 50 integrantes |
+| `GET` | `/groups/:id` | Mensajes e integrantes (solo el primer nombre). A quien no es integrante se le responde 404 |
+| `POST` | `/groups/:id/posts` | Publica `{ body }` (máx. 500, 5 por minuto). Se quitan coordenadas y enlaces de mapas; la respuesta trae `location_removed` |
+| `DELETE` | `/groups/:id/members/me` | Salir. Si sale el último integrante, el grupo se borra |
+
+## Mascotas perdidas y encontradas
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `GET` | `/pets?kind=perdida\|encontrada` | Muro de la zona (activos, no ocultos, de los últimos 30 días) |
+| `POST` | `/pets` | Publica `{ kind, species: perro\|gato\|otro, description, sector?, lat?, lng?, photo_url?, contact_phone? }`. La ubicación se redondea a ~110 m. La foto debe estar en el bucket `pet-photos`. Máximo 5 por día |
+| `PATCH` | `/pets/:id/resolve` | «Ya apareció»: solo quien lo publicó |
+
+## Moderación
+
+| Método | Ruta | Quién | Qué hace |
+|---|---|---|---|
+| `POST` | `/content-reports` | vecino | Denuncia `{ target_type: group_post\|pet_report, target_id, reason, details? }`. Con 3 denuncias de vecinos distintos el contenido se oculta solo |
+| `GET` | `/moderation` | comité | Contenido denunciado pendiente, con su texto y sus motivos |
+| `PATCH` | `/moderation/:type/:id` | comité | `{ decision: mantener\|retirar }` |
 
 ## Avisos
 

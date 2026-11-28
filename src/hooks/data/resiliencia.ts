@@ -1,10 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  createRiverReading,
   createWeatherAlert,
   getDashboard,
+  listModeration,
+  listRivers,
   listShelters,
   listWeatherAlerts,
+  reviewContent,
   type BackendWeatherAlert,
+  type ContentTarget,
 } from '@/api/endpoints';
 import { readCache, writeCache } from '@/offline/cache';
 import { useAppStore } from '@/store/app-store';
@@ -76,5 +81,38 @@ export function usePublishAlert() {
       qc.invalidateQueries({ queryKey: ['alerts'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
     },
+  });
+}
+
+// Ríos y quebradas: regionales, se refrescan cada 5 min y se ven sin señal (copia en SQLite).
+export function useRivers() {
+  const token = useAppStore((s) => s.token);
+  return useQuery({
+    queryKey: ['rivers'],
+    enabled: Boolean(token),
+    queryFn: () => conCopiaOffline('rivers', listRivers),
+    refetchInterval: 5 * 60_000,
+    staleTime: 60_000,
+    gcTime: KEEP_LONG_MS,
+  });
+}
+
+export function usePublishRiverReading() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createRiverReading,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['rivers'] }),
+  });
+}
+
+export function useModerationQueue(enabled: boolean) {
+  return useQuery({ queryKey: ['moderation'], enabled, queryFn: listModeration, refetchInterval: 60_000, retry: false });
+}
+
+export function useReviewContent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { type: ContentTarget; id: string; decision: 'mantener' | 'retirar' }) => reviewContent(v.type, v.id, v.decision),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['moderation'] }),
   });
 }

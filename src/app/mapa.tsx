@@ -9,7 +9,7 @@ import type { CrisisPoint } from '@/components/mapHtml';
 import { Screen } from '@/components/Screen';
 import { useMySavedLocation, useReports, useShelters } from '@/hooks/useData';
 import { usePalette } from '@/hooks/usePalette';
-import { reportCategoryLabel, shelterStatusLabel, waterLevelLabel } from '@/i18n/labels';
+import { reportCategoryLabel, shelterCapacityText, shelterStatusLabel, waterLevelLabel } from '@/i18n/labels';
 import { colors, fonts, radius, spacing } from '@/theme';
 import { DEFAULT_CENTER, serviceAreaAt, type Coords } from '@/utils/geo';
 import { timeAgo } from '@/utils/time';
@@ -47,7 +47,7 @@ export default function Mapa() {
   const albergue = seleccion?.startsWith('a:') ? albergues.data?.find((a) => `a:${a.id}` === seleccion) : undefined;
 
   return (
-    <Screen scroll={false}>
+    <Screen scroll={false} topInset={false}>
       <Text style={[styles.titulo, { color: p.text }]}>Mapa de la emergencia</Text>
       <View style={styles.filtros}>
         <Chip label={`Reportes (${reportes.data?.length ?? 0})`} selected={verReportes} onPress={() => setVerReportes((v) => !v)} />
@@ -85,7 +85,7 @@ export default function Mapa() {
           <Text style={[styles.fichaTitulo, { color: p.text }]}>{albergue.name}</Text>
           <Text style={[styles.cuerpo, { color: p.muted }]}>
             {shelterStatusLabel[albergue.status]}
-            {albergue.capacity != null ? ` · ${Math.max(albergue.capacity - albergue.occupancy, 0)} cupos libres` : ''}
+            {shelterCapacityText(albergue) ? ` · ${shelterCapacityText(albergue)}` : ''}
           </Text>
           <AppButton label="Cómo llegar" variant="primary" icon="walk-outline" onPress={() => router.push('/albergues')} />
         </View>
@@ -102,11 +102,11 @@ export default function Mapa() {
 }
 
 const styles = StyleSheet.create({
-  titulo: { fontSize: 22, fontFamily: fonts.section, marginBottom: spacing.xs },
+  titulo: { fontSize: 24, fontFamily: fonts.section, marginBottom: spacing.xs },
   filtros: { flexDirection: 'row', flexWrap: 'wrap' },
   mapa: { flex: 1, borderRadius: radius.lg, overflow: 'hidden', marginBottom: spacing.sm },
   ficha: { borderWidth: 2, borderRadius: radius.md, padding: 12, gap: 4, backgroundColor: colors.blanco, marginBottom: spacing.sm },
-  fichaTitulo: { fontSize: 17, fontFamily: fonts.bold },
-  cuerpo: { fontSize: 14, fontFamily: fonts.regular, lineHeight: 20 },
+  fichaTitulo: { fontSize: 20, fontFamily: fonts.bold },
+  cuerpo: { fontSize: 18, fontFamily: fonts.regular, lineHeight: 26 },
   leyenda: { flexDirection: 'row', gap: 6, alignItems: 'center', marginBottom: spacing.sm },
 });

@@ -6,9 +6,9 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { StatusBanner } from '@/components/StatusBanner';
 import { Wordmark } from '@/components/Wordmark';
 import { usePalette } from '@/hooks/usePalette';
-import { useReports, useShelters, useUnreadNotificationCount, useZones } from '@/hooks/useData';
+import { useReports, useRivers, useShelters, useUnreadNotificationCount, useZones } from '@/hooks/useData';
 import type { IconName } from '@/i18n/icons';
-import { REPORT_CATEGORIES, reportCategoryIcon, reportCategoryLabel } from '@/i18n/labels';
+import { REPORT_CATEGORIES, reportCategoryIcon, reportCategoryLabel, riverLevelColor, riverLevelLabel } from '@/i18n/labels';
 import { selectEmergencyActive, useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, shadow, spacing } from '@/theme';
 import { timeAgo } from '@/utils/time';
@@ -62,6 +62,7 @@ export default function Inicio() {
   const { data: reportes = [] } = useReports();
   const { data: albergues = [] } = useShelters();
   const { data: unread } = useUnreadNotificationCount();
+  const { data: rios = [] } = useRivers();
   const zona = zonas.find((z) => z.id === zoneId)?.name;
 
   const sinAtender = reportes.filter((r) => r.responders.length === 0).length;
@@ -145,6 +146,31 @@ export default function Inicio() {
         </Pressable>
       </View>
 
+      {rios.length ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ver estado de ríos y quebradas"
+          onPress={() => router.push('/rios')}
+          style={[styles.rios, { borderColor: p.border }]}
+        >
+          <View style={styles.riosHeader}>
+            <Ionicons name="water" size={24} color={colors.azul} />
+            <Text style={[styles.riosTitulo, { color: p.text }]}>Ríos y quebradas</Text>
+            <Ionicons name="chevron-forward" size={22} color={p.muted} />
+          </View>
+          {rios.slice(0, 3).map((r) => (
+            <View key={r.id} style={styles.rioFila}>
+              <Text style={[styles.rioNombre, { color: p.text }]} numberOfLines={1}>
+                {r.name}
+              </Text>
+              <View style={[styles.rioNivel, { backgroundColor: riverLevelColor[r.level].bg }]}>
+                <Text style={[styles.rioNivelTexto, { color: riverLevelColor[r.level].fg }]}>{riverLevelLabel[r.level]}</Text>
+              </View>
+            </View>
+          ))}
+        </Pressable>
+      ) : null}
+
       <View style={[styles.grid, { marginTop: spacing.lg }]}>
         {TILES.map((t) => (
           <ActionTile key={t.title} {...t} />
@@ -197,12 +223,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.naranja,
+    backgroundColor: colors.rojo,
   },
-  bellBadgeText: { fontFamily: fonts.bold, fontSize: 11, color: colors.azul },
-  hola: { fontFamily: fonts.section, fontSize: 24, marginTop: spacing.sm },
+  bellBadgeText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blanco },
+  hola: { fontFamily: fonts.section, fontSize: 26, marginTop: spacing.sm },
   zonaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  zona: { fontFamily: fonts.medium, fontSize: 15 },
+  zona: { fontFamily: fonts.medium, fontSize: 18 },
 
   hero: { borderRadius: radius.xl, padding: spacing.lg, overflow: 'hidden', ...shadow },
   heroBlob: {
@@ -214,9 +240,9 @@ const styles = StyleSheet.create({
     top: -65,
     backgroundColor: 'rgba(255,255,255,0.12)',
   },
-  heroKicker: { fontFamily: fonts.semiBold, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.8, color: '#FFE3DC' },
-  heroTitle: { fontFamily: fonts.bold, fontSize: 26, color: colors.blanco, marginTop: 6, lineHeight: 32 },
-  heroText: { fontFamily: fonts.regular, fontSize: 16, color: '#E7ECF7', marginTop: 8, lineHeight: 22 },
+  heroKicker: { fontFamily: fonts.semiBold, fontSize: 18, textTransform: 'uppercase', letterSpacing: 0.8, color: '#FFE3DC' },
+  heroTitle: { fontFamily: fonts.bold, fontSize: 28, color: colors.blanco, marginTop: 6, lineHeight: 32 },
+  heroText: { fontFamily: fonts.regular, fontSize: 18, color: '#E7ECF7', marginTop: 8, lineHeight: 28 },
 
   pulseStrip: {
     flexDirection: 'row',
@@ -231,8 +257,8 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   pulseMetric: { flex: 1, alignItems: 'center' },
-  pulseValue: { fontFamily: fonts.bold, fontSize: 20 },
-  pulseLabel: { fontFamily: fonts.medium, fontSize: 12, marginTop: 2 },
+  pulseValue: { fontFamily: fonts.bold, fontSize: 22 },
+  pulseLabel: { fontFamily: fonts.medium, fontSize: 16, marginTop: 2 },
   pulseDivider: { width: 1, height: 26, backgroundColor: colors.grisBorde },
 
   callRow: { flexDirection: 'row', gap: 8, marginTop: spacing.md },
@@ -245,8 +271,8 @@ const styles = StyleSheet.create({
     minHeight: 64,
     justifyContent: 'center',
   },
-  callText: { fontFamily: fonts.bold, fontSize: 18, color: colors.rojo, marginTop: 2 },
-  callLabel: { fontFamily: fonts.medium, fontSize: 14, color: colors.texto },
+  callText: { fontFamily: fonts.bold, fontSize: 20, color: colors.rojo, marginTop: 2 },
+  callLabel: { fontFamily: fonts.medium, fontSize: 18, color: colors.texto },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   tile: {
@@ -258,8 +284,8 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   tileIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  tileTitle: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22 },
-  tileDesc: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, marginTop: 4 },
+  tileTitle: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 28 },
+  tileDesc: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 25, marginTop: 4 },
   reporte: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -270,5 +296,12 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: spacing.sm,
   },
-  reporteTitulo: { fontFamily: fonts.bold, fontSize: 15 },
+  reporteTitulo: { fontFamily: fonts.bold, fontSize: 18 },
+  rios: { backgroundColor: colors.blanco, borderWidth: 1, borderRadius: radius.lg, padding: 14, marginTop: spacing.md, gap: 8, ...shadow },
+  riosHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  riosTitulo: { flex: 1, fontFamily: fonts.bold, fontSize: 20 },
+  rioFila: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rioNombre: { flex: 1, fontFamily: fonts.semiBold, fontSize: 18 },
+  rioNivel: { borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
+  rioNivelTexto: { fontFamily: fonts.bold, fontSize: 16 },
 });

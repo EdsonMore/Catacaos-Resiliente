@@ -126,6 +126,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { flex: 1 },
-  title: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.azul },
-  detail: { fontFamily: fonts.regular, fontSize: 13, color: colors.gris, marginTop: 1 },
+  title: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.azul },
+  detail: { fontFamily: fonts.regular, fontSize: 16, color: colors.gris, marginTop: 1 },
 });

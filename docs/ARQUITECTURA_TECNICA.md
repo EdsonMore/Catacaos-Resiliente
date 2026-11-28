@@ -39,9 +39,13 @@ flowchart TD
 
 | Ruta | Pantalla |
 |---|---|
+| `(tabs)/reportar` | Reporte por categoría (pestaña central) |
+| `(tabs)/seguridad` | Mi Seguridad: accesos a albergues, ríos, grupos, mascotas, mapa y recursos, más la cuenta y el modo sin señal |
+| `rios` | Estado de ríos y quebradas con su fuente |
+| `grupos`, `grupos/[id]` | Grupos de apoyo privados (código de invitación) |
+| `mascotas`, `mascotas/nueva` | Muro y formulario de mascotas perdidas y encontradas |
 | `(tabs)/inicio` | Modo Catacaos: líneas de emergencia, pulso de la emergencia (reportes activos, sin atender, albergues abiertos), accesos rápidos y lo más urgente |
-| `(tabs)/mapa` | Mapa de crisis del vecino: reportes (rojo) y albergues (verde o gris) |
-| `(tabs)/perfil` | Ubicación, Modo Catacaos, simulador sin señal y cola pendiente |
+| `mapa` | Mapa de crisis del vecino: reportes (rojo) y albergues (verde o gris) |
 | `reportar` | Reporte por categoría, nivel del agua, GPS con tope de 10 s y catálogo offline de calles |
 | `emergencia` | Reportes ordenados por gravedad, «Voy a ayudar», refuerzos, resolución y servicios de auxilio |
 | `albergues` | Albergues por cercanía, rumbo, cupos y «Cómo llegar» |
@@ -79,7 +83,7 @@ Piezas transversales:
 | `vulnerability_reports` | Reportes: categoría, nivel de agua, `reported_at`, ubicación redondeada, datos sensibles separados, vencimiento a las 6 h |
 | `report_responders` | Vecinos que acuden a cada reporte |
 | `weather_alerts` | Avisos SENAMHI por zona (o regionales) con vigencia |
-| `shelters` | Albergues: capacidad, ocupación, estado, servicios (`is_simulated` marca los de ejemplo) |
+| `shelters` | Albergues oficiales: capacidad y unidad (personas o carpas), ocupación (puede faltar), estado, servicios, fuente y fecha de verificación |
 | `critical_resources` | Pedidos y ofertas de recursos |
 | `emergency_states` | Historial de activación de la emergencia por zona |
 | `support_services` | Líneas de auxilio (SAMU, Bomberos, Policía) y servicios locales |
@@ -87,6 +91,10 @@ Piezas transversales:
 | `push_tokens` | Tokens Expo de cada celular |
 | `sync_operations` | Registro idempotente de la cola offline |
 | `app_config` | URL del backend editable sin recompilar la app |
+| `river_readings` (0002) | Lecturas de ríos y quebradas: caudal, umbrales, nivel, fuente y hora |
+| `support_groups`, `group_members`, `group_posts` (0002) | Grupos privados por invitación, sin columnas de ubicación |
+| `pet_reports` (0002) | Mascotas perdidas y encontradas (coordenadas a 3 decimales, vencen a los 30 días) |
+| `content_reports` (0002) | Denuncias; `fn_ocultar_por_reportes` oculta el contenido con 3 denuncias |
 
 Funciones y triggers clave:
 

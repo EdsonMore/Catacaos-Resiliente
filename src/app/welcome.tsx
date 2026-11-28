@@ -131,7 +131,7 @@ export default function Welcome() {
       if (router.canGoBack()) {
         router.back();
       } else {
-        router.navigate('/(tabs)/perfil');
+        router.navigate('/(tabs)/seguridad');
       }
       return;
     }
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   },
   skipText: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: 18,
     color: colors.gris,
   },
   sliderViewport: {
@@ -321,22 +321,22 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontFamily: fonts.semiBold,
-    fontSize: 11,
+    fontSize: 15,
     letterSpacing: 1.2,
     marginBottom: spacing.xs,
   },
   title: {
     fontFamily: fonts.bold,
     fontSize: 23,
-    lineHeight: 29,
+    lineHeight: 35,
     color: colors.azul,
     textAlign: 'center',
     marginBottom: spacing.xs,
   },
   subtitle: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 18,
+    lineHeight: 27,
     color: colors.texto,
     textAlign: 'center',
     maxWidth: 320,
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(94, 107, 130, 0.25)',
   },
   ctaButton: {
-    backgroundColor: colors.naranja,
+    backgroundColor: colors.azul,
     paddingVertical: 14,
     borderRadius: radius.md,
     alignItems: 'center',
@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: 18,
     color: colors.blanco,
   },
 });

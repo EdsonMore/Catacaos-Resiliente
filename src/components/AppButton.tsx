@@ -7,7 +7,7 @@ import { colors, fonts, radius, touch } from '@/theme';
 type Props = {
   label: string;
   onPress: () => void;
-  // primary y accent son la misma acción principal (naranja); se mantienen ambos por compatibilidad.
+  // primary y accent son la misma acción principal (azul, o rojo en emergencia); se mantienen ambos por compatibilidad.
   variant?: 'primary' | 'secondary' | 'accent' | 'link' | 'danger' | 'success';
   disabled?: boolean;
   loading?: boolean;
@@ -45,7 +45,7 @@ export function AppButton({ label, onPress, variant = 'primary', disabled = fals
         {loading ? (
           <ActivityIndicator size="small" color={fg} />
         ) : icon ? (
-          <Ionicons name={icon} size={20} color={fg} />
+          <Ionicons name={icon} size={24} color={fg} />
         ) : null}
         <Text style={[styles.label, { color: fg }, isLink && styles.linkLabel]}>{label}</Text>
       </View>
@@ -64,8 +64,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  link: { minHeight: 44, paddingVertical: 8 },
+  link: { minHeight: touch.min, paddingVertical: 8 },
   disabled: { opacity: 0.45 },
-  label: { fontSize: 17, fontFamily: fonts.bold, letterSpacing: 0.1 },
+  label: { fontSize: 20, fontFamily: fonts.bold, letterSpacing: 0.1 },
   linkLabel: { fontFamily: fonts.semiBold, textDecorationLine: 'underline' },
 });

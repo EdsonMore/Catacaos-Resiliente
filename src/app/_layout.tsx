@@ -15,7 +15,6 @@ import {
   InstrumentSans_700Bold,
   useFonts,
 } from '@expo-google-fonts/instrument-sans';
-import { Fraunces_700Bold } from '@expo-google-fonts/fraunces';
 import { Outfit_600SemiBold } from '@expo-google-fonts/outfit';
 import { Ionicons } from '@expo/vector-icons';
 import { usePalette } from '@/hooks/usePalette';
@@ -88,7 +87,6 @@ export default function RootLayout() {
     InstrumentSans_500Medium,
     InstrumentSans_600SemiBold,
     InstrumentSans_700Bold,
-    Fraunces_700Bold,
     Outfit_600SemiBold,
     ...Ionicons.font, // Asegura que la fuente vectorial de Ionicons esté cargada antes de renderizar
   });
@@ -142,7 +140,7 @@ export default function RootLayout() {
             headerShadowVisible: false,
             headerTitleStyle: {
               fontFamily: fonts.semiBold,
-              fontSize: 18,
+              fontSize: 20,
               color: p.text,
             },
             headerTintColor: p.primary,
@@ -152,9 +150,14 @@ export default function RootLayout() {
           <Stack.Screen name="register" options={{ headerShown: true, title: 'Mi cuenta', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="emergencia" options={{ headerShown: true, title: 'Emergencia Catacaos' }} />
           <Stack.Screen name="recursos" options={{ headerShown: true, title: 'Recursos críticos', headerBackTitle: 'Atrás' }} />
-          <Stack.Screen name="reportar" options={{ headerShown: true, title: 'Reportar emergencia' }} />
+          <Stack.Screen name="mapa" options={{ headerShown: true, title: 'Mapa de la emergencia', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="albergues" options={{ headerShown: true, title: 'Albergues', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="panel" options={{ headerShown: true, title: 'Panel municipal', headerBackTitle: 'Atrás' }} />
+          <Stack.Screen name="rios" options={{ headerShown: true, title: 'Ríos y quebradas', headerBackTitle: 'Atrás' }} />
+          <Stack.Screen name="grupos/index" options={{ headerShown: true, title: 'Grupos de apoyo', headerBackTitle: 'Atrás' }} />
+          <Stack.Screen name="grupos/[id]" options={{ headerShown: true, title: 'Grupo', headerBackTitle: 'Atrás' }} />
+          <Stack.Screen name="mascotas/index" options={{ headerShown: true, title: 'Mascotas', headerBackTitle: 'Atrás' }} />
+          <Stack.Screen name="mascotas/nueva" options={{ headerShown: true, title: 'Publicar mascota', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="ubicacion" options={{ headerShown: true, title: 'Mi ubicación' }} />
           <Stack.Screen name="avisos" options={{ headerShown: true, title: 'Avisos', headerBackTitle: 'Atrás' }} />
         </Stack>

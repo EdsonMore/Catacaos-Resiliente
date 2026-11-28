@@ -30,13 +30,13 @@ export function OtroInput({ label, value, onChangeText, placeholder, maxLength =
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 12, marginBottom: 4 },
-  label: { fontFamily: fonts.semiBold, fontSize: 15, marginBottom: 6 },
+  label: { fontFamily: fonts.semiBold, fontSize: 18, marginBottom: 6 },
   input: {
     minHeight: 50,
     borderWidth: 1.5,
     borderRadius: radius.md,
     paddingHorizontal: 14,
-    fontSize: 16,
+    fontSize: 18,
     fontFamily: fonts.regular,
     backgroundColor: colors.blanco,
   },

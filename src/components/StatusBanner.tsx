@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginBottom: 12,
   },
-  text: { flex: 1, fontFamily: fonts.semiBold, fontSize: 15, lineHeight: 20 },
+  text: { flex: 1, fontFamily: fonts.semiBold, fontSize: 18, lineHeight: 26 },
 });

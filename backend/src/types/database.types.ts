@@ -41,6 +41,9 @@ export type ReportCategory =
 export type WaterLevel = 'bajo_rodilla' | 'rodilla' | 'cintura' | 'pecho';
 export type AlertLevel = 'amarillo' | 'naranja' | 'rojo';
 export type ShelterStatus = 'abierto' | 'lleno' | 'cerrado';
+export type CapacityUnit = 'personas' | 'carpas' | 'familias';
+export type RiverLevel = 'normal' | 'amarillo' | 'naranja' | 'rojo';
+export type ContentTarget = 'group_post' | 'pet_report';
 export type NotificationType =
   | 'reporte_actualizado'
   | 'emergencia_activada'
@@ -487,6 +490,10 @@ export interface Database {
           valid_from: string;
           valid_until: string;
           created_by_user_id: string | null;
+          forecast_mm: number | null;
+          observed_mm: number | null;
+          observed_station: string | null;
+          observed_at: string | null;
           created_at: string;
         };
         Insert: {
@@ -500,6 +507,10 @@ export interface Database {
           valid_from?: string;
           valid_until: string;
           created_by_user_id?: string | null;
+          forecast_mm?: number | null;
+          observed_mm?: number | null;
+          observed_station?: string | null;
+          observed_at?: string | null;
           created_at?: string;
         };
         Update: {
@@ -520,15 +531,22 @@ export interface Database {
           lat: number;
           lng: number;
           capacity: number | null;
-          occupancy: number;
+          occupancy: number | null;
           status: ShelterStatus;
           services: string[];
           phone: string | null;
-          is_simulated: boolean;
+          source: string;
+          source_url: string | null;
+          verified_at: string;
+          capacity_unit: CapacityUnit;
           created_at: string;
           updated_at: string;
         };
         Insert: {
+          source: string;
+          source_url?: string | null;
+          verified_at?: string;
+          capacity_unit?: CapacityUnit;
           id?: string;
           zone_id: string;
           name: string;
@@ -536,17 +554,247 @@ export interface Database {
           lat: number;
           lng: number;
           capacity?: number | null;
-          occupancy?: number;
+          occupancy?: number | null;
           status?: ShelterStatus;
           services?: string[];
           phone?: string | null;
-          is_simulated?: boolean;
         };
         Update: {
-          occupancy?: number;
+          occupancy?: number | null;
           status?: ShelterStatus;
           capacity?: number | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      river_readings: {
+        Row: {
+          id: string;
+          name: string;
+          kind: 'rio' | 'quebrada';
+          station: string | null;
+          flow_m3s: number | null;
+          threshold_orange_m3s: number | null;
+          threshold_red_m3s: number | null;
+          level: RiverLevel;
+          notes: string | null;
+          measured_at: string;
+          source: string;
+          source_url: string | null;
+          created_by_user_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          name: string;
+          kind?: 'rio' | 'quebrada';
+          station?: string | null;
+          flow_m3s?: number | null;
+          threshold_orange_m3s?: number | null;
+          threshold_red_m3s?: number | null;
+          level?: RiverLevel;
+          notes?: string | null;
+          measured_at: string;
+          source: string;
+          source_url?: string | null;
+          created_by_user_id?: string | null;
+        };
+        Update: {
+          name?: string;
+          kind?: 'rio' | 'quebrada';
+          station?: string | null;
+          flow_m3s?: number | null;
+          threshold_orange_m3s?: number | null;
+          threshold_red_m3s?: number | null;
+          level?: RiverLevel;
+          notes?: string | null;
+          measured_at?: string;
+          source?: string;
+          source_url?: string | null;
+          created_by_user_id?: string | null;
+        };
+        Relationships: [];
+      };
+
+      support_groups: {
+        Row: {
+          id: string;
+          zone_id: string;
+          name: string;
+          sector: string | null;
+          invite_code: string;
+          created_by_user_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          zone_id: string;
+          name: string;
+          sector?: string | null;
+          invite_code: string;
+          created_by_user_id?: string | null;
+        };
+        Update: {
+          zone_id?: string;
+          name?: string;
+          sector?: string | null;
+          invite_code?: string;
+          created_by_user_id?: string | null;
+        };
+        Relationships: [];
+      };
+
+      group_members: {
+        Row: {
+          group_id: string;
+          user_id: string;
+          role: 'coordinador' | 'miembro';
+          joined_at: string;
+        };
+        Insert: {
+          group_id: string;
+          user_id: string;
+          role?: 'coordinador' | 'miembro';
+        };
+        Update: {
+          group_id?: string;
+          user_id?: string;
+          role?: 'coordinador' | 'miembro';
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'group_members_group_id_fkey';
+            columns: ['group_id'];
+            isOneToOne: false;
+            referencedRelation: 'support_groups';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'group_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+
+      group_posts: {
+        Row: {
+          id: string;
+          group_id: string;
+          author_user_id: string | null;
+          body: string;
+          hidden: boolean;
+          created_at: string;
+        };
+        Insert: {
+          group_id: string;
+          author_user_id?: string | null;
+          body: string;
+          hidden?: boolean;
+        };
+        Update: {
+          group_id?: string;
+          author_user_id?: string | null;
+          body?: string;
+          hidden?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'group_posts_group_id_fkey';
+            columns: ['group_id'];
+            isOneToOne: false;
+            referencedRelation: 'support_groups';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'group_posts_author_user_id_fkey';
+            columns: ['author_user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+
+      pet_reports: {
+        Row: {
+          id: string;
+          zone_id: string;
+          reporter_user_id: string | null;
+          kind: 'perdida' | 'encontrada';
+          species: 'perro' | 'gato' | 'otro';
+          description: string;
+          sector: string | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
+          photo_url: string | null;
+          contact_phone: string | null;
+          status: 'activo' | 'resuelto';
+          hidden: boolean;
+          created_at: string;
+          expires_at: string;
+        };
+        Insert: {
+          zone_id: string;
+          reporter_user_id?: string | null;
+          kind: 'perdida' | 'encontrada';
+          species: 'perro' | 'gato' | 'otro';
+          description: string;
+          sector?: string | null;
+          approx_lat?: number | null;
+          approx_lng?: number | null;
+          photo_url?: string | null;
+          contact_phone?: string | null;
+          status?: 'activo' | 'resuelto';
+          hidden?: boolean;
+        };
+        Update: {
+          zone_id?: string;
+          reporter_user_id?: string | null;
+          kind?: 'perdida' | 'encontrada';
+          species?: 'perro' | 'gato' | 'otro';
+          description?: string;
+          sector?: string | null;
+          approx_lat?: number | null;
+          approx_lng?: number | null;
+          photo_url?: string | null;
+          contact_phone?: string | null;
+          status?: 'activo' | 'resuelto';
+          hidden?: boolean;
+        };
+        Relationships: [];
+      };
+
+      content_reports: {
+        Row: {
+          id: string;
+          target_type: ContentTarget;
+          target_id: string;
+          reporter_user_id: string;
+          reason: string;
+          details: string | null;
+          status: 'pendiente' | 'mantenido' | 'retirado';
+          reviewed_by_user_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          target_type: ContentTarget;
+          target_id: string;
+          reporter_user_id: string;
+          reason: string;
+          details?: string | null;
+          status?: 'pendiente' | 'mantenido' | 'retirado';
+          reviewed_by_user_id?: string | null;
+        };
+        Update: {
+          target_type?: ContentTarget;
+          target_id?: string;
+          reporter_user_id?: string;
+          reason?: string;
+          details?: string | null;
+          status?: 'pendiente' | 'mantenido' | 'retirado';
+          reviewed_by_user_id?: string | null;
         };
         Relationships: [];
       };

@@ -30,6 +30,16 @@ export function AlertaTempranaBanner() {
         <Text style={[styles.titulo, { color: fg }]} numberOfLines={2}>
           {alerta.title}
         </Text>
+        {alerta.forecast_mm != null || alerta.observed_mm != null ? (
+          <Text style={[styles.titulo, { color: fg }]} numberOfLines={1}>
+            {[
+              alerta.observed_mm != null ? `Llovió ${alerta.observed_mm} mm` : null,
+              alerta.forecast_mm != null ? `pronóstico: más de ${alerta.forecast_mm} mm` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        ) : null}
       </View>
       {enAlbergues ? null : (
         <View style={styles.accion}>
@@ -43,8 +53,8 @@ export function AlertaTempranaBanner() {
 
 const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10 },
-  nivel: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 0.6 },
-  titulo: { fontFamily: fonts.semiBold, fontSize: 15, lineHeight: 19 },
+  nivel: { fontFamily: fonts.bold, fontSize: 16, letterSpacing: 0.6 },
+  titulo: { fontFamily: fonts.semiBold, fontSize: 18, lineHeight: 25 },
   accion: { flexDirection: 'row', alignItems: 'center' },
-  accionTexto: { fontFamily: fonts.bold, fontSize: 13 },
+  accionTexto: { fontFamily: fonts.bold, fontSize: 16 },
 });

@@ -672,9 +672,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
   },
   sub: {
-    fontSize: 13,
+    fontSize: 16,
     fontFamily: fonts.regular,
-    lineHeight: 18,
+    lineHeight: 24,
     marginBottom: 8,
   },
   tabContainer: {
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tabText: {
-    fontSize: 13,
+    fontSize: 16,
     fontFamily: fonts.medium,
   },
   tabTextActive: {
@@ -720,15 +720,15 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     color: '#991B1B',
-    fontSize: 12,
+    fontSize: 16,
     fontFamily: fonts.medium,
-    lineHeight: 16,
+    lineHeight: 22,
   },
   form: {
     marginBottom: 4,
   },
   label: {
-    fontSize: 13,
+    fontSize: 16,
     fontFamily: fonts.semiBold,
     marginBottom: 3,
     marginTop: 3,
@@ -739,7 +739,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: radius.md,
     paddingHorizontal: 12,
-    fontSize: 15,
+    fontSize: 18,
     fontFamily: fonts.regular,
     marginBottom: 4,
   },
@@ -754,17 +754,17 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   privacyNote: {
-    fontSize: 12,
+    fontSize: 16,
     fontFamily: fonts.regular,
     textAlign: 'center',
     marginTop: 8,
     marginBottom: 4,
   },
   helpText: {
-    fontSize: 13,
+    fontSize: 16,
     fontFamily: fonts.regular,
     marginBottom: spacing.xs,
-    lineHeight: 18,
+    lineHeight: 24,
   },
   outsideNotice: {
     flexDirection: 'row',
@@ -780,8 +780,8 @@ const styles = StyleSheet.create({
   outsideNoticeText: {
     flex: 1,
     fontFamily: fonts.medium,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 16,
+    lineHeight: 24,
   },
   mapWrap: {
     marginTop: spacing.sm,
@@ -804,7 +804,7 @@ const styles = StyleSheet.create({
   },
   mapBadgeText: {
     fontFamily: fonts.semiBold,
-    fontSize: 11,
+    fontSize: 15,
     color: colors.azul,
   },
   loadingContainer: {

@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { useMySavedLocation, useShelters } from '@/hooks/useData';
 import { usePalette } from '@/hooks/usePalette';
-import { shelterServiceLabel, shelterStatusLabel } from '@/i18n/labels';
+import { shelterCapacityText, shelterServiceLabel, shelterStatusLabel, sourceLine } from '@/i18n/labels';
 import { useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, spacing } from '@/theme';
 import { distanceMetersBetween, type Coords } from '@/utils/geo';
@@ -70,8 +70,6 @@ export default function Albergues() {
       .sort((a, b) => peso[a.status] - peso[b.status] || (a.metros ?? 0) - (b.metros ?? 0));
   }, [albergues.data, yo]);
 
-  const hayPrueba = lista.some((a) => a.is_simulated);
-
   return (
     <Screen scroll={false} topInset={false}>
       <FlatList
@@ -86,11 +84,6 @@ export default function Albergues() {
               {yo ? 'Ordenados del más cercano al más lejano.' : 'Activa tu ubicación para verlos por cercanía.'}
               {isOnline ? '' : ' Sin señal: se muestra la última lista guardada.'}
             </Text>
-            {hayPrueba ? (
-              <Text style={[styles.detalle, { color: colors.rojo, marginTop: 4 }]}>
-                Datos de ejemplo: confirma con la Municipalidad de Catacaos antes de desplazarte.
-              </Text>
-            ) : null}
           </View>
         }
         ListEmptyComponent={
@@ -103,14 +96,14 @@ export default function Albergues() {
               message={
                 albergues.error
                   ? 'Sin señal y sin una lista guardada. Llama al 116 (Bomberos) para saber a dónde ir.'
-                  : 'La municipalidad aún no registró puntos seguros en tu zona.'
+                  : 'Aún no hay albergues con información oficial para tu zona. Si es urgente, llama al 116.'
               }
             />
           )
         }
         renderItem={({ item: a }) => {
-          const libre = a.capacity != null ? Math.max(a.capacity - a.occupancy, 0) : null;
-          const pct = a.capacity ? Math.min(a.occupancy / a.capacity, 1) : 0;
+          const pct = a.capacity && a.occupancy != null ? Math.min(a.occupancy / a.capacity, 1) : null;
+          const capacidad = shelterCapacityText(a);
           const color = a.status === 'abierto' ? colors.verdeExito : colors.rojo;
           return (
             <Card>
@@ -130,21 +123,18 @@ export default function Albergues() {
                   </Text>
                 </View>
               ) : null}
-              {a.capacity != null ? (
-                <>
-                  <View style={[styles.barra, { backgroundColor: colors.grisBorde }]}>
-                    <View style={[styles.barraLlena, { width: `${pct * 100}%`, backgroundColor: pct >= 0.9 ? colors.rojo : colors.verdeExito }]} />
-                  </View>
-                  <Text style={[styles.detalle, { color: p.muted }]}>
-                    {libre} cupos libres de {a.capacity}
-                  </Text>
-                </>
+              {pct != null ? (
+                <View style={[styles.barra, { backgroundColor: colors.grisBorde }]}>
+                  <View style={[styles.barraLlena, { width: `${pct * 100}%`, backgroundColor: pct >= 0.9 ? colors.rojo : colors.verdeExito }]} />
+                </View>
               ) : null}
+              {capacidad ? <Text style={[styles.detalle, { color: p.text, marginTop: 4 }]}>{capacidad}</Text> : null}
               {a.services.length ? (
                 <Text style={[styles.detalle, { color: p.muted, marginTop: 4 }]}>
                   Tiene: {a.services.map((s) => shelterServiceLabel[s] ?? s).join(', ')}
                 </Text>
               ) : null}
+              <Text style={[styles.detalle, { color: p.muted, marginTop: 4 }]}>{sourceLine(a.source, a.verified_at)}</Text>
               <AppButton
                 label="Cómo llegar"
                 variant={a.status === 'abierto' ? 'primary' : 'secondary'}
@@ -163,12 +153,12 @@ export default function Albergues() {
 }
 
 const styles = StyleSheet.create({
-  titulo: { fontSize: 22, fontFamily: fonts.section, marginBottom: 4 },
-  nombre: { fontSize: 18, fontFamily: fonts.bold },
-  detalle: { fontSize: 15, fontFamily: fonts.regular, lineHeight: 21 },
+  titulo: { fontSize: 24, fontFamily: fonts.section, marginBottom: 4 },
+  nombre: { fontSize: 20, fontFamily: fonts.bold },
+  detalle: { fontSize: 18, fontFamily: fonts.regular, lineHeight: 27 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   estado: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  estadoTexto: { color: colors.blanco, fontFamily: fonts.bold, fontSize: 12 },
+  estadoTexto: { color: colors.blanco, fontFamily: fonts.bold, fontSize: 16 },
   barra: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: spacing.sm, marginBottom: 4 },
   barraLlena: { height: 8, borderRadius: 4 },
 });

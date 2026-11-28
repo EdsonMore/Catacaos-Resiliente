@@ -94,8 +94,8 @@ export const alertLevelLabel: Record<AlertLevel, string> = {
 
 export const alertLevelColor: Record<AlertLevel, { bg: string; fg: string }> = {
   amarillo: { bg: '#FFF4CC', fg: '#6B4E00' },
-  naranja: { bg: '#E8590C', fg: '#FFFFFF' },
-  rojo: { bg: '#B3261E', fg: '#FFFFFF' },
+  naranja: { bg: '#8C3708', fg: '#FFFFFF' }, // 7.9:1
+  rojo: { bg: '#8F1F17', fg: '#FFFFFF' }, // 8.8:1
 };
 
 export const shelterStatusLabel: Record<ShelterStatus, string> = {
@@ -110,4 +110,44 @@ export const shelterServiceLabel: Record<string, string> = {
   primeros_auxilios: 'Primeros auxilios',
   camas: 'Camas',
   banos: 'Baños',
+};
+
+// Capacidad de un albergue sin inventar datos: si la fuente no dio la ocupación, se dice.
+export function shelterCapacityText(s: { capacity: number | null; capacity_unit: string; occupancy: number | null }): string | null {
+  if (s.capacity == null) return null;
+  if (s.occupancy == null) return `Capacidad: ${s.capacity} ${s.capacity_unit} · ocupación sin dato oficial`;
+  return `${Math.max(s.capacity - s.occupancy, 0)} ${s.capacity_unit} libres de ${s.capacity}`;
+}
+
+// «Fuente: INDECI · 28 nov, 08:00»: todo dato oficial dice de dónde viene y de cuándo es.
+export function sourceLine(source: string, iso: string): string {
+  const d = new Date(iso);
+  const cuando = Number.isNaN(d.getTime())
+    ? ''
+    : ` · ${d.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`;
+  return `Fuente: ${source}${cuando}`;
+}
+
+export const riverLevelLabel: Record<'normal' | 'amarillo' | 'naranja' | 'rojo', string> = {
+  normal: 'Normal',
+  amarillo: 'Vigilancia (amarillo)',
+  naranja: 'Alerta naranja',
+  rojo: 'Alerta roja',
+};
+
+// Mismo criterio de contraste 7:1 que alertLevelColor.
+export const riverLevelColor: Record<'normal' | 'amarillo' | 'naranja' | 'rojo', { bg: string; fg: string }> = {
+  normal: { bg: '#E5F3EC', fg: '#1D5E40' },
+  amarillo: { bg: '#FFF4CC', fg: '#5C4300' },
+  naranja: { bg: '#8C3708', fg: '#FFFFFF' },
+  rojo: { bg: '#8F1F17', fg: '#FFFFFF' },
+};
+
+export const contentReasonLabel: Record<'inapropiado' | 'falso' | 'datos_personales' | 'acoso' | 'spam' | 'otro', string> = {
+  inapropiado: 'Contenido inapropiado',
+  falso: 'Información falsa',
+  datos_personales: 'Expone datos o ubicación de alguien',
+  acoso: 'Acoso o amenaza',
+  spam: 'Spam o estafa',
+  otro: 'Otro motivo',
 };

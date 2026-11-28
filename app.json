@@ -52,6 +52,13 @@
           "color": "#B3261E",
           "defaultChannel": "alertas"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Usamos tus fotos solo si eliges una para publicar una mascota perdida o encontrada.",
+          "cameraPermission": false
+        }
       ]
     ],
     "extra": {

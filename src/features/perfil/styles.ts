@@ -3,7 +3,7 @@ import { colors, fonts, radius, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
   header: { marginBottom: spacing.sm },
-  titulo: { fontSize: 26, fontFamily: fonts.section },
+  titulo: { fontSize: 28, fontFamily: fonts.section },
   usuarioRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: {
     width: 58,
@@ -12,10 +12,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: colors.blanco, fontSize: 20, fontFamily: fonts.bold },
+  avatarText: { color: colors.blanco, fontSize: 22, fontFamily: fonts.bold },
   usuarioInfo: { flex: 1 },
-  nombre: { fontSize: 19, fontFamily: fonts.bold, marginBottom: 1 },
-  correo: { fontSize: 13, fontFamily: fonts.regular, marginBottom: 6 },
+  nombre: { fontSize: 22, fontFamily: fonts.bold, marginBottom: 1 },
+  correo: { fontSize: 16, fontFamily: fonts.regular, marginBottom: 6 },
   cardDivider: {
     height: 1,
     backgroundColor: colors.grisBorde,
@@ -35,11 +35,11 @@ export const styles = StyleSheet.create({
   },
   ubicacionTitle: {
     fontFamily: fonts.semiBold,
-    fontSize: 14,
+    fontSize: 18,
   },
   ubicacionSub: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: 16,
     marginTop: 1,
   },
   ubicacionActionPill: {
@@ -53,10 +53,10 @@ export const styles = StyleSheet.create({
   },
   ubicacionActionText: {
     fontFamily: fonts.semiBold,
-    fontSize: 12,
+    fontSize: 16,
     color: colors.azul,
   },
-  seccionLabel: { fontSize: 16, fontFamily: fonts.section },
+  seccionLabel: { fontSize: 18, fontFamily: fonts.section },
   menuItemRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -65,7 +65,7 @@ export const styles = StyleSheet.create({
   },
   menuItemTitle: {
     fontFamily: fonts.semiBold,
-    fontSize: 15,
+    fontSize: 18,
   },
   separador: { height: 1, backgroundColor: colors.grisBorde, marginVertical: 8 },
   demoSubBox: {
@@ -76,7 +76,7 @@ export const styles = StyleSheet.create({
   },
   demoSubLabel: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: 16,
     marginBottom: 6,
   },
   demoLinkRow: {
@@ -88,7 +88,7 @@ export const styles = StyleSheet.create({
   },
   demoLinkText: {
     fontFamily: fonts.semiBold,
-    fontSize: 13,
+    fontSize: 16,
   },
   outboxStatusBox: {
     flexDirection: 'row',
@@ -101,17 +101,17 @@ export const styles = StyleSheet.create({
   },
   outboxStatusTitle: {
     fontFamily: fonts.semiBold,
-    fontSize: 13,
+    fontSize: 16,
   },
   outboxStatusSub: {
     fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 16,
+    lineHeight: 23,
     marginTop: 2,
   },
   syncFeedbackText: {
     fontFamily: fonts.semiBold,
-    fontSize: 12,
+    fontSize: 16,
     marginTop: 4,
   },
   syncNowBtn: {
@@ -124,7 +124,7 @@ export const styles = StyleSheet.create({
   },
   syncNowBtnText: {
     fontFamily: fonts.semiBold,
-    fontSize: 12,
+    fontSize: 16,
     color: colors.blanco,
   },
   catChips: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.xs },

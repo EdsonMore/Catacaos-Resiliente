@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   label: {
-    fontSize: 17,
+    fontSize: 20,
     fontFamily: fonts.medium,
     flex: 1,
   },

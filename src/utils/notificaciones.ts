@@ -19,6 +19,7 @@ const notificationIcon: Partial<Record<BackendNotification['type'], IconName>> =
 // Los avisos de tipo 'sistema' dicen qué son en payload.kind.
 const iconoPorKind: Record<string, IconName> = {
   alerta_temprana: 'rainy-outline',
+  alerta_crecida: 'water-outline',
   emergencia_finalizada: 'checkmark-circle-outline',
   cuenta_suspendida: 'warning-outline',
   cuenta_baneada: 'ban-outline',
@@ -36,6 +37,11 @@ function describeSistema(n: BackendNotification): { title: string; detail: strin
     case 'alerta_temprana': {
       const nivel = n.payload.level === 'rojo' ? 'Alerta roja' : n.payload.level === 'naranja' ? 'Alerta naranja' : 'Aviso';
       return { title: `${nivel} de ${str(n.payload.source) ?? 'SENAMHI'}`, detail: str(n.payload.title) };
+    }
+    case 'alerta_crecida': {
+      const nivel = n.payload.level === 'rojo' ? 'ALERTA ROJA' : 'Alerta naranja';
+      const caudal = typeof n.payload.flow_m3s === 'number' ? `Caudal ${n.payload.flow_m3s} m³/s. ` : '';
+      return { title: `${nivel}: ${str(n.payload.name) ?? 'crecida'}`, detail: `${caudal}Aléjate de riberas y cauces.` };
     }
     case 'emergencia_finalizada':
       return { title: 'La emergencia en tu zona terminó', detail: str(n.payload.reason) };
@@ -89,7 +95,8 @@ export function notificationRoute(n: BackendNotification): string {
   const kind = str(n.payload.kind);
   if (str(n.payload.report_id)) return '/emergencia';
   if (kind === 'alerta_temprana') return '/albergues';
+  if (kind === 'alerta_crecida') return '/rios';
   if (n.type === 'emergencia_activada' || kind === 'emergencia_finalizada') return '/emergencia';
-  if (kind && kind.startsWith('cuenta_')) return '/(tabs)/perfil';
+  if (kind && kind.startsWith('cuenta_')) return '/(tabs)/seguridad';
   return '/avisos';
 }

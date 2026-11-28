@@ -138,7 +138,8 @@ export default function Reportar() {
 
   return (
     <Screen>
-      <Text style={[styles.label, { color: p.text, marginTop: 0 }]}>¿Qué está pasando?</Text>
+      <Text style={[styles.titulo, { color: p.text }]}>Reportar una emergencia</Text>
+      <Text style={[styles.label, { color: p.text }]}>¿Qué está pasando?</Text>
       <View style={styles.categorias}>
         {REPORT_CATEGORIES.map((c) => {
           const activa = categoria === c;
@@ -313,7 +314,8 @@ export default function Reportar() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: fonts.semiBold, fontSize: 16, marginTop: spacing.md, marginBottom: 6 },
+  titulo: { fontFamily: fonts.section, fontSize: 28, marginBottom: spacing.xs },
+  label: { fontFamily: fonts.semiBold, fontSize: 18, marginTop: spacing.md, marginBottom: 6 },
   dondeHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -327,7 +329,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: 12,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 18,
     textAlignVertical: 'top',
     backgroundColor: colors.blanco,
   },
@@ -337,7 +339,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 18,
     backgroundColor: colors.blanco,
   },
   sugerenciasBox: {
@@ -349,7 +351,7 @@ const styles = StyleSheet.create({
   },
   sugerenciasTitulo: {
     fontFamily: fonts.semiBold,
-    fontSize: 11,
+    fontSize: 15,
     paddingHorizontal: 12,
     paddingTop: 8,
     paddingBottom: 4,
@@ -365,11 +367,11 @@ const styles = StyleSheet.create({
   },
   sugerenciaTitulo: {
     fontFamily: fonts.bold,
-    fontSize: 15,
+    fontSize: 18,
   },
   sugerenciaSub: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: 16,
     marginTop: 2,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -384,10 +386,10 @@ const styles = StyleSheet.create({
     gap: 4,
     justifyContent: 'center',
   },
-  categoriaTexto: { fontFamily: fonts.semiBold, fontSize: 15, lineHeight: 19 },
-  nota: { fontFamily: fonts.regular, fontSize: 14, marginTop: 4, marginBottom: spacing.md },
+  categoriaTexto: { fontFamily: fonts.semiBold, fontSize: 18, lineHeight: 25 },
+  nota: { fontFamily: fonts.regular, fontSize: 18, marginTop: 4, marginBottom: spacing.md },
   overlay: { flex: 1, backgroundColor: 'rgba(19, 46, 102, 0.5)', justifyContent: 'center', padding: spacing.lg },
   modalCard: { backgroundColor: colors.blanco, borderRadius: radius.xl, padding: spacing.lg, width: '100%', maxWidth: 400, alignSelf: 'center', gap: spacing.sm },
-  modalTitulo: { fontFamily: fonts.bold, fontSize: 20, textAlign: 'center' },
-  modalTexto: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, textAlign: 'center', marginBottom: spacing.sm },
+  modalTitulo: { fontFamily: fonts.bold, fontSize: 22, textAlign: 'center' },
+  modalTexto: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 28, textAlign: 'center', marginBottom: spacing.sm },
 });

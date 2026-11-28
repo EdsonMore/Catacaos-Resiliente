@@ -125,8 +125,58 @@ export const createWeatherAlertSchema = z.object({
   valid_until: z.string().datetime({ offset: true }),
   // true = para toda la región (solo admin); false = para la zona de quien la publica.
   regional: z.boolean().default(false),
+  forecast_mm: z.number().min(0).max(2000).nullable().optional(),
+  observed_mm: z.number().min(0).max(2000).nullable().optional(),
+  observed_station: z.string().trim().max(80).nullable().optional(),
+  observed_at: z.string().datetime({ offset: true }).nullable().optional(),
 });
 export type CreateWeatherAlertDTO = z.infer<typeof createWeatherAlertSchema>;
+
+const sourceSchema = z.string().trim().min(3, 'Indica la fuente oficial (ANA, SENAMHI, INDECI...)').max(120);
+
+export const createRiverReadingSchema = z.object({
+  name: z.string().trim().min(3).max(80),
+  kind: z.enum(['rio', 'quebrada']).default('rio'),
+  station: z.string().trim().max(80).nullable().optional(),
+  flow_m3s: z.number().min(0).max(100000).nullable().optional(),
+  threshold_orange_m3s: z.number().positive().max(100000).nullable().optional(),
+  threshold_red_m3s: z.number().positive().max(100000).nullable().optional(),
+  level: z.enum(['normal', 'amarillo', 'naranja', 'rojo']).default('normal'),
+  notes: z.string().trim().max(500).nullable().optional(),
+  measured_at: z.string().datetime({ offset: true }),
+  source: sourceSchema,
+  source_url: z.string().url().max(300).nullable().optional(),
+});
+export type CreateRiverReadingDTO = z.infer<typeof createRiverReadingSchema>;
+
+export const createGroupSchema = z.object({
+  name: z.string().trim().min(3).max(60),
+  sector: z.string().trim().max(60).nullable().optional(),
+});
+export const joinGroupSchema = z.object({ code: z.string().trim().min(8).max(12) });
+export const createGroupPostSchema = z.object({ body: z.string().trim().min(1).max(500) });
+
+export const createPetReportSchema = z.object({
+  kind: z.enum(['perdida', 'encontrada']),
+  species: z.enum(['perro', 'gato', 'otro']),
+  description: z.string().trim().min(5).max(500),
+  sector: z.string().trim().max(80).nullable().optional(),
+  lat: latitudeSchema.nullable().optional(),
+  lng: longitudeSchema.nullable().optional(),
+  photo_url: z.string().url().max(400).nullable().optional(),
+  contact_phone: z.string().trim().regex(/^[0-9 +]{6,15}$/, 'Teléfono no válido').nullable().optional(),
+});
+export type CreatePetReportDTO = z.infer<typeof createPetReportSchema>;
+
+export const contentReportSchema = z.object({
+  target_type: z.enum(['group_post', 'pet_report']),
+  target_id: z.string().uuid(),
+  reason: z.enum(['inapropiado', 'falso', 'datos_personales', 'acoso', 'spam', 'otro']),
+  details: z.string().trim().max(300).nullable().optional(),
+});
+export type ContentReportDTO = z.infer<typeof contentReportSchema>;
+
+export const reviewContentSchema = z.object({ decision: z.enum(['mantener', 'retirar']) });
 
 export const pushTokenSchema = z.object({
   token: z.string().trim().min(10).max(200),

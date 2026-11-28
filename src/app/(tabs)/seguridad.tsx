@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '@/components/Card';
@@ -13,8 +13,19 @@ import { usePalette } from '@/hooks/usePalette';
 import { useAppStore } from '@/store/app-store';
 import { useMySavedLocation, useOutboxPending, useZones } from '@/hooks/useData';
 import { flushOutbox } from '@/offline/sync';
-import { colors, spacing } from '@/theme';
+import type { IconName } from '@/i18n/icons';
+import { colors, fonts, radius, shadow, spacing } from '@/theme';
 import { styles } from '@/features/perfil/styles';
+
+// Accesos grandes a todo lo que protege al vecino y a su familia.
+const ACCESOS: { title: string; icon: IconName; href: string; tono?: 'alerta' }[] = [
+  { title: 'Albergues', icon: 'home', href: '/albergues' },
+  { title: 'Ríos y quebradas', icon: 'water', href: '/rios', tono: 'alerta' },
+  { title: 'Grupos de apoyo', icon: 'people', href: '/grupos' },
+  { title: 'Mascotas', icon: 'paw', href: '/mascotas' },
+  { title: 'Mapa', icon: 'map', href: '/mapa' },
+  { title: 'Recursos', icon: 'cube', href: '/recursos' },
+];
 
 const MOTIVOS_EMERGENCIA = [
   'Lluvias intensas e inundaciones en Catacaos',
@@ -87,8 +98,25 @@ export default function Perfil() {
   return (
     <Screen>
       <View style={styles.header}>
-        <Text style={[styles.titulo, { color: p.text }]}>Mi perfil</Text>
+        <Text style={[styles.titulo, { color: p.text }]}>Mi Seguridad</Text>
       </View>
+
+      <View style={hub.grid}>
+        {ACCESOS.map((a) => (
+          <Pressable
+            key={a.href}
+            accessibilityRole="button"
+            accessibilityLabel={a.title}
+            onPress={() => router.push(a.href as never)}
+            style={({ pressed }) => [hub.tile, pressed && { opacity: 0.85 }]}
+          >
+            <Ionicons name={a.icon} size={38} color={a.tono === 'alerta' ? colors.rojo : colors.azul} />
+            <Text style={[hub.tileText, { color: p.text }]}>{a.title}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={[styles.seccionLabel, { color: p.text, marginTop: spacing.md, marginBottom: 8 }]}>Mi cuenta</Text>
 
       <Card>
         <View style={styles.usuarioRow}>
@@ -219,3 +247,19 @@ export default function Perfil() {
     </Screen>
   );
 }
+
+const hub = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginBottom: spacing.sm },
+  tile: {
+    width: '48.5%',
+    minHeight: 120,
+    backgroundColor: colors.blanco,
+    borderRadius: radius.lg,
+    padding: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    ...shadow,
+  },
+  tileText: { fontFamily: fonts.bold, fontSize: 18, textAlign: 'center' },
+});

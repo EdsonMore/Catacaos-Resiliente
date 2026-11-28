@@ -199,6 +199,11 @@ export interface BackendWeatherAlert {
   source_url: string | null;
   valid_from: string;
   valid_until: string;
+  // Pronóstico y lluvia observada del boletín (opcionales).
+  forecast_mm: number | null;
+  observed_mm: number | null;
+  observed_station: string | null;
+  observed_at: string | null;
 }
 
 export interface BackendShelter {
@@ -209,11 +214,15 @@ export interface BackendShelter {
   lat: number;
   lng: number;
   capacity: number | null;
-  occupancy: number;
+  capacity_unit: 'personas' | 'carpas' | 'familias';
+  // null = la fuente no informó la ocupación (no se inventan cupos libres).
+  occupancy: number | null;
   status: ShelterStatus;
   services: string[];
   phone: string | null;
-  is_simulated: boolean;
+  source: string;
+  source_url: string | null;
+  verified_at: string;
   updated_at: string;
 }
 
@@ -241,8 +250,8 @@ export interface Dashboard {
     escalated: number;
     unattended: number;
     responders_on_the_way: number;
-    shelter_capacity: number;
-    shelter_occupancy: number;
+    shelters_open: number;
+    shelters_total: number;
     by_category: Partial<Record<ReportCategory, number>>;
   };
   hotspots: { lat: number; lng: number; count: number; critical: number }[];
@@ -254,13 +263,121 @@ export interface Dashboard {
 
 export const listWeatherAlerts = () => api.get<BackendWeatherAlert[]>('/alerts');
 
+// Ríos y quebradas (lecturas de ANA / SENAMHI). Una por nombre: la más reciente.
+export type RiverLevel = 'normal' | 'amarillo' | 'naranja' | 'rojo';
+export interface BackendRiverReading {
+  id: string;
+  name: string;
+  kind: 'rio' | 'quebrada';
+  station: string | null;
+  flow_m3s: number | null;
+  threshold_orange_m3s: number | null;
+  threshold_red_m3s: number | null;
+  level: RiverLevel;
+  notes: string | null;
+  measured_at: string;
+  source: string;
+  source_url: string | null;
+}
+
+export const listRivers = () => api.get<BackendRiverReading[]>('/rivers');
+
+export const createRiverReading = (payload: {
+  name: string;
+  kind: 'rio' | 'quebrada';
+  station?: string | null;
+  flow_m3s?: number | null;
+  threshold_orange_m3s?: number | null;
+  threshold_red_m3s?: number | null;
+  level?: RiverLevel;
+  notes?: string | null;
+  measured_at: string;
+  source: string;
+  source_url?: string | null;
+}) => api.post<BackendRiverReading & { pushed: number }>('/rivers', payload);
+
+// =====================================================================
+// GRUPOS DE APOYO, MASCOTAS Y MODERACIÓN
+// =====================================================================
+
+export interface BackendGroup {
+  id: string;
+  name: string;
+  sector: string | null;
+  invite_code: string;
+  role: 'coordinador' | 'miembro';
+  members_count: number;
+}
+
+export interface GroupBoard {
+  posts: { id: string; body: string; created_at: string; is_mine: boolean; author_name: string }[];
+  members: { name: string; role: 'coordinador' | 'miembro' }[];
+}
+
+export const listMyGroups = () => api.get<BackendGroup[]>('/groups');
+export const createGroup = (payload: { name: string; sector?: string | null }) => api.post<BackendGroup>('/groups', payload);
+export const joinGroup = (code: string) => api.post<{ id: string; name: string }>('/groups/join', { code });
+export const getGroupBoard = (id: string) => api.get<GroupBoard>(`/groups/${id}`);
+export const createGroupPost = (id: string, body: string) =>
+  api.post<{ id: string; location_removed: boolean }>(`/groups/${id}/posts`, { body });
+export const leaveGroup = (id: string) => api.delete<{ id: string }>(`/groups/${id}/members/me`);
+
+export interface BackendPet {
+  id: string;
+  kind: 'perdida' | 'encontrada';
+  species: 'perro' | 'gato' | 'otro';
+  description: string;
+  sector: string | null;
+  approx_lat: number | null;
+  approx_lng: number | null;
+  photo_url: string | null;
+  contact_phone: string | null;
+  status: 'activo' | 'resuelto';
+  created_at: string;
+  is_mine: boolean;
+}
+
+export const listPets = () => api.get<BackendPet[]>('/pets');
+export const createPet = (payload: {
+  kind: 'perdida' | 'encontrada';
+  species: 'perro' | 'gato' | 'otro';
+  description: string;
+  sector?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  photo_url?: string | null;
+  contact_phone?: string | null;
+}) => api.post<BackendPet>('/pets', payload);
+export const resolvePet = (id: string) => api.patch<{ id: string }>(`/pets/${id}/resolve`);
+
+export type ContentTarget = 'group_post' | 'pet_report';
+export type ContentReason = 'inapropiado' | 'falso' | 'datos_personales' | 'acoso' | 'spam' | 'otro';
+export const reportContent = (payload: { target_type: ContentTarget; target_id: string; reason: ContentReason; details?: string | null }) =>
+  api.post<{ reported: boolean }>('/content-reports', payload);
+
+export interface ModerationItem {
+  target_type: ContentTarget;
+  target_id: string;
+  reasons: ContentReason[];
+  reports: number;
+  text: string;
+  hidden: boolean;
+}
+export const listModeration = () => api.get<ModerationItem[]>('/moderation');
+export const reviewContent = (type: ContentTarget, id: string, decision: 'mantener' | 'retirar') =>
+  api.patch<{ hidden: boolean }>(`/moderation/${type}/${id}`, { decision });
+
 export const createWeatherAlert = (payload: {
   level: AlertLevel;
   title: string;
   description?: string | null;
   source?: string;
+  source_url?: string | null;
   valid_until: string;
   regional?: boolean;
+  forecast_mm?: number | null;
+  observed_mm?: number | null;
+  observed_station?: string | null;
 }) => api.post<BackendWeatherAlert & { pushed: number }>('/alerts', payload);
 
 export const listShelters = () => api.get<BackendShelter[]>('/shelters');

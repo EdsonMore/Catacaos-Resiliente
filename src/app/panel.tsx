@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { ApiError } from '@/api/client';
-import type { DashboardReport } from '@/api/endpoints';
+import type { DashboardReport, RiverLevel } from '@/api/endpoints';
 import { AppButton } from '@/components/AppButton';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
@@ -9,14 +9,17 @@ import { EmptyState } from '@/components/EmptyState';
 import { HeatMap } from '@/components/HeatMap';
 import type { HeatData } from '@/components/heatMapHtml';
 import { Screen } from '@/components/Screen';
-import { useDashboard, usePublishAlert } from '@/hooks/useData';
+import { useDashboard, useModerationQueue, usePublishAlert, usePublishRiverReading, useReviewContent } from '@/hooks/useData';
 import { usePalette } from '@/hooks/usePalette';
 import {
   REPORT_CATEGORIES,
   alertLevelColor,
   alertLevelLabel,
+  contentReasonLabel,
   reportCategoryLabel,
   resourceLabel,
+  riverLevelLabel,
+  shelterCapacityText,
   waterLevelLabel,
 } from '@/i18n/labels';
 import { colors, fonts, radius, spacing } from '@/theme';
@@ -67,7 +70,7 @@ export default function Panel() {
         lat: s.lat,
         lng: s.lng,
         open: s.status === 'abierto',
-        label: `${s.name} · ${s.occupancy}/${s.capacity ?? '?'}`,
+        label: `${s.name} · ${shelterCapacityText(s) ?? 'capacidad sin dato'}`,
       })),
     }),
     [d],
@@ -99,7 +102,7 @@ export default function Panel() {
     { label: 'Sin atender', value: t.unattended, alert: t.unattended > 0 },
     { label: 'Escalados', value: t.escalated, alert: t.escalated > 0 },
     { label: 'Voluntarios en camino', value: t.responders_on_the_way, alert: false },
-    { label: 'Ocupación de albergues', value: `${t.shelter_occupancy}/${t.shelter_capacity}`, alert: t.shelter_capacity > 0 && t.shelter_occupancy / t.shelter_capacity >= 0.9 },
+    { label: 'Albergues abiertos', value: `${t.shelters_open}/${t.shelters_total}`, alert: t.shelters_total > 0 && t.shelters_open === 0 },
   ];
 
   const lateral = (
@@ -155,13 +158,15 @@ export default function Panel() {
               {s.name}
             </Text>
             <Text style={[styles.cuerpo, { color: s.status === 'abierto' ? p.muted : colors.rojo }]}>
-              {s.status === 'abierto' ? `${s.occupancy}/${s.capacity ?? '?'}` : s.status}
+              {s.status === 'abierto' ? (s.occupancy != null ? `${s.occupancy}/${s.capacity ?? '?'}` : `${s.capacity ?? '?'} ${s.capacity_unit}`) : s.status}
             </Text>
           </View>
         ))}
       </Seccion>
 
       <PublicarAlerta />
+      <RegistrarLecturaRio />
+      <Moderacion />
     </>
   );
 
@@ -229,13 +234,35 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
   );
 }
 
-// El comité copia aquí el aviso oficial de SENAMHI; naranja y roja avisan y mandan push a la zona.
-function PublicarAlerta() {
+// Campo numérico opcional: '' → null.
+const num = (t: string) => (t.trim() && Number.isFinite(Number(t.replace(',', '.'))) ? Number(t.replace(',', '.')) : null);
+
+function Campo(props: { value: string; onChangeText: (t: string) => void; placeholder: string; numeric?: boolean; max?: number }) {
   const p = usePalette();
+  return (
+    <TextInput
+      value={props.value}
+      onChangeText={props.onChangeText}
+      keyboardType={props.numeric ? 'decimal-pad' : 'default'}
+      maxLength={props.max ?? 140}
+      placeholder={props.placeholder}
+      placeholderTextColor={colors.gris}
+      accessibilityLabel={props.placeholder}
+      style={[styles.input, { borderColor: p.border, color: p.text }]}
+    />
+  );
+}
+
+// El comité copia aquí el aviso oficial de SENAMHI (con su enlace); naranja y roja avisan y mandan push.
+function PublicarAlerta() {
   const publicar = usePublishAlert();
   const [nivel, setNivel] = useState<AlertLevel>('naranja');
   const [titulo, setTitulo] = useState('');
   const [horas, setHoras] = useState('24');
+  const [pronostico, setPronostico] = useState('');
+  const [observado, setObservado] = useState('');
+  const [estacion, setEstacion] = useState('');
+  const [url, setUrl] = useState('');
 
   const enviar = () =>
     publicar.mutate(
@@ -243,7 +270,11 @@ function PublicarAlerta() {
         level: nivel,
         title: titulo.trim(),
         source: 'SENAMHI',
+        source_url: url.trim() || null,
         valid_until: new Date(Date.now() + Math.max(1, Number(horas) || 24) * 3_600_000).toISOString(),
+        forecast_mm: num(pronostico),
+        observed_mm: num(observado),
+        observed_station: estacion.trim() || null,
       },
       {
         onSuccess: (a) => {
@@ -255,29 +286,18 @@ function PublicarAlerta() {
     );
 
   return (
-    <Seccion titulo="Publicar alerta SENAMHI">
+    <Seccion titulo="Publicar aviso SENAMHI">
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {(['amarillo', 'naranja', 'rojo'] as AlertLevel[]).map((l) => (
           <Chip key={l} label={alertLevelLabel[l]} selected={nivel === l} onPress={() => setNivel(l)} />
         ))}
       </View>
-      <TextInput
-        value={titulo}
-        onChangeText={setTitulo}
-        maxLength={140}
-        placeholder="Ej: Lluvias de fuerte intensidad en Catacaos"
-        placeholderTextColor={colors.gris}
-        style={[styles.input, { borderColor: p.border, color: p.text }]}
-      />
-      <TextInput
-        value={horas}
-        onChangeText={setHoras}
-        keyboardType="number-pad"
-        maxLength={3}
-        placeholder="Horas de vigencia"
-        placeholderTextColor={colors.gris}
-        style={[styles.input, { borderColor: p.border, color: p.text }]}
-      />
+      <Campo value={titulo} onChangeText={setTitulo} placeholder="Título del aviso oficial" />
+      <Campo value={url} onChangeText={setUrl} placeholder="Enlace al aviso en senamhi.gob.pe" max={300} />
+      <Campo value={pronostico} onChangeText={setPronostico} placeholder="Pronóstico (mm, opcional)" numeric max={6} />
+      <Campo value={observado} onChangeText={setObservado} placeholder="Lluvia observada (mm, opcional)" numeric max={6} />
+      <Campo value={estacion} onChangeText={setEstacion} placeholder="Estación de la lluvia observada" max={80} />
+      <Campo value={horas} onChangeText={setHoras} placeholder="Horas de vigencia" numeric max={3} />
       <AppButton
         label={publicar.isPending ? 'Publicando…' : 'Publicar y avisar a la zona'}
         variant="danger"
@@ -289,19 +309,118 @@ function PublicarAlerta() {
   );
 }
 
+// Lectura de un boletín de ANA / SENAMHI. Si el río pasa a naranja o rojo, avisa y manda push a toda la región.
+function RegistrarLecturaRio() {
+  const registrar = usePublishRiverReading();
+  const [nombre, setNombre] = useState('Río Piura');
+  const [kind, setKind] = useState<'rio' | 'quebrada'>('rio');
+  const [estacion, setEstacion] = useState('');
+  const [caudal, setCaudal] = useState('');
+  const [umbralNaranja, setUmbralNaranja] = useState('');
+  const [umbralRojo, setUmbralRojo] = useState('');
+  const [nivel, setNivel] = useState<RiverLevel>('normal');
+  const [fuente, setFuente] = useState('SENAMHI');
+  const [url, setUrl] = useState('');
+
+  const enviar = () =>
+    registrar.mutate(
+      {
+        name: nombre.trim(),
+        kind,
+        station: estacion.trim() || null,
+        flow_m3s: num(caudal),
+        threshold_orange_m3s: num(umbralNaranja),
+        threshold_red_m3s: num(umbralRojo),
+        level: nivel,
+        measured_at: new Date().toISOString(),
+        source: fuente.trim(),
+        source_url: url.trim() || null,
+      },
+      {
+        onSuccess: (r) => Alert.alert('Lectura registrada', `${r.name}: ${riverLevelLabel[r.level]}. Push enviados: ${r.pushed}.`),
+        onError: (e) => Alert.alert('No se pudo registrar', (e as Error).message),
+      },
+    );
+
+  return (
+    <Seccion titulo="Registrar río o quebrada (ANA / SENAMHI)">
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        <Chip label="Río" selected={kind === 'rio'} onPress={() => setKind('rio')} />
+        <Chip label="Quebrada" selected={kind === 'quebrada'} onPress={() => setKind('quebrada')} />
+      </View>
+      <Campo value={nombre} onChangeText={setNombre} placeholder="Nombre (Río Chira, Quebrada ...)" max={80} />
+      <Campo value={estacion} onChangeText={setEstacion} placeholder="Estación (opcional)" max={80} />
+      <Campo value={caudal} onChangeText={setCaudal} placeholder="Caudal en m³/s (si el boletín lo da)" numeric max={9} />
+      <Campo value={umbralNaranja} onChangeText={setUmbralNaranja} placeholder="Umbral naranja m³/s (opcional)" numeric max={9} />
+      <Campo value={umbralRojo} onChangeText={setUmbralRojo} placeholder="Umbral rojo m³/s (opcional)" numeric max={9} />
+      <Text style={styles.cuerpo}>Nivel declarado (si no hay caudal):</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {(['normal', 'amarillo', 'naranja', 'rojo'] as RiverLevel[]).map((l) => (
+          <Chip key={l} label={riverLevelLabel[l]} selected={nivel === l} onPress={() => setNivel(l)} />
+        ))}
+      </View>
+      <Campo value={fuente} onChangeText={setFuente} placeholder="Fuente oficial (ANA, SENAMHI...)" max={120} />
+      <Campo value={url} onChangeText={setUrl} placeholder="Enlace al boletín" max={300} />
+      <AppButton
+        label={registrar.isPending ? 'Registrando…' : 'Registrar lectura'}
+        icon="water-outline"
+        disabled={nombre.trim().length < 3 || fuente.trim().length < 3 || registrar.isPending}
+        onPress={enviar}
+      />
+    </Seccion>
+  );
+}
+
+// Contenido denunciado (grupos y mascotas). Con 3 denuncias ya está oculto; el comité decide.
+function Moderacion() {
+  const cola = useModerationQueue(true);
+  const revisar = useReviewContent();
+  if (!cola.data?.length) {
+    return (
+      <Seccion titulo="Moderación">
+        <Text style={styles.cuerpo}>No hay contenido denunciado pendiente.</Text>
+      </Seccion>
+    );
+  }
+  return (
+    <Seccion titulo={`Moderación (${cola.data.length})`}>
+      {cola.data.map((it) => (
+        <View key={it.target_id} style={styles.reporte}>
+          <Text style={[styles.cuerpo, { fontFamily: fonts.bold }]}>
+            {it.target_type === 'group_post' ? 'Mensaje de grupo' : 'Aviso de mascota'} · {it.reports} denuncias
+            {it.hidden ? ' · OCULTO' : ''}
+          </Text>
+          <Text style={styles.cuerpo}>{it.reasons.map((r) => contentReasonLabel[r]).join(', ')}</Text>
+          <Text style={[styles.cuerpo, { fontStyle: 'italic' }]} numberOfLines={4}>
+            «{it.text}»
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <AppButton label="Mantener" variant="secondary" disabled={revisar.isPending} onPress={() => revisar.mutate({ type: it.target_type, id: it.target_id, decision: 'mantener' })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppButton label="Retirar" variant="danger" disabled={revisar.isPending} onPress={() => revisar.mutate({ type: it.target_type, id: it.target_id, decision: 'retirar' })} />
+            </View>
+          </View>
+        </View>
+      ))}
+    </Seccion>
+  );
+}
+
 const styles = StyleSheet.create({
-  titulo: { fontSize: 24, fontFamily: fonts.display, marginBottom: 2 },
-  seccion: { fontSize: 17, fontFamily: fonts.section, marginBottom: spacing.sm },
-  cuerpo: { fontSize: 14, fontFamily: fonts.regular, lineHeight: 20 },
+  titulo: { fontSize: 26, fontFamily: fonts.display, marginBottom: 2 },
+  seccion: { fontSize: 20, fontFamily: fonts.section, marginBottom: spacing.sm },
+  cuerpo: { fontSize: 18, fontFamily: fonts.regular, lineHeight: 26 },
   filaEntre: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingVertical: 3 },
   barra: { height: 6, borderRadius: 3 },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
   kpi: { flexGrow: 1, minWidth: 140, borderWidth: 1.5, borderRadius: radius.md, padding: 12, backgroundColor: colors.blanco },
   kpiValor: { fontSize: 28, fontFamily: fonts.bold, fontVariant: ['tabular-nums'] },
-  kpiLabel: { fontSize: 13, fontFamily: fonts.medium },
+  kpiLabel: { fontSize: 16, fontFamily: fonts.medium },
   columnas: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   alerta: { borderRadius: radius.md, padding: 10, marginBottom: spacing.sm },
-  alertaTexto: { fontFamily: fonts.bold, fontSize: 14 },
+  alertaTexto: { fontFamily: fonts.bold, fontSize: 18 },
   reporte: { borderTopWidth: 1, paddingVertical: 8 },
   input: {
     borderWidth: 1.5,
@@ -309,7 +428,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: 18,
     backgroundColor: colors.blanco,
     marginTop: spacing.sm,
   },

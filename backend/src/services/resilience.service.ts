@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '../config/supabase';
 import { AppError, dbError } from '../middlewares/errorHandler';
-import type { CreateWeatherAlertDTO } from '../utils/validators';
+import type { CreateRiverReadingDTO, CreateWeatherAlertDTO } from '../utils/validators';
+import { riverLevel } from '../utils/community';
 import { sendPushToZone } from './push.service';
 import { resolveUserZone } from './zoneAccess';
 
@@ -53,6 +54,10 @@ export async function createAlert(userId: string, dto: CreateWeatherAlertDTO) {
       source: dto.source,
       source_url: dto.source_url ?? null,
       valid_until: dto.valid_until,
+      forecast_mm: dto.forecast_mm ?? null,
+      observed_mm: dto.observed_mm ?? null,
+      observed_station: dto.observed_station ?? null,
+      observed_at: dto.observed_at ?? null,
       created_by_user_id: userId,
     })
     .select()
@@ -166,8 +171,9 @@ export async function getDashboard(userId: string) {
       escalated: reports.filter((r) => r.escalated_at).length,
       unattended: reports.filter((r) => r.responders_count === 0).length,
       responders_on_the_way: reports.reduce((n, r) => n + r.responders_count, 0),
-      shelter_capacity: shelters.reduce((n, s) => n + (s.capacity ?? 0), 0),
-      shelter_occupancy: shelters.reduce((n, s) => n + s.occupancy, 0),
+      // Las capacidades vienen en unidades distintas (personas, carpas): no se suman.
+      shelters_open: shelters.filter((s) => s.status === 'abierto').length,
+      shelters_total: shelters.length,
       by_category: byCategory,
     },
     hotspots: [...cells.values()].sort((a, b) => b.critical - a.critical || b.count - a.count).slice(0, 8),
@@ -176,4 +182,50 @@ export async function getDashboard(userId: string) {
     shelters,
     alerts: alertsRes.data ?? [],
   };
+}
+
+/** Última lectura de cada río y quebrada (las lecturas son regionales: valen para todos). */
+export async function listRivers() {
+  // ponytail: trae las 200 lecturas más recientes y deja la última por nombre; un view con
+  // DISTINCT ON si algún día hay cientos de estaciones.
+  const { data, error } = await supabaseAdmin
+    .from('river_readings')
+    .select('*')
+    .order('measured_at', { ascending: false })
+    .limit(200);
+  if (error) throw dbError('Error al consultar ríos', error);
+  const ultima = new Map<string, (typeof data)[number]>();
+  for (const r of data ?? []) if (!ultima.has(r.name)) ultima.set(r.name, r);
+  const peso = { rojo: 3, naranja: 2, amarillo: 1, normal: 0 };
+  return [...ultima.values()].sort((a, b) => peso[b.level] - peso[a.level] || a.name.localeCompare(b.name));
+}
+
+/**
+ * Registra una lectura de ANA/SENAMHI (comité o admin). Si el río sube a naranja o rojo, el trigger
+ * avisa dentro de la app y aquí se manda el push a toda la región.
+ */
+export async function createRiverReading(userId: string, dto: CreateRiverReadingDTO) {
+  const role = await getRole(userId);
+  if (!role.isCommittee) throw new AppError('Solo el comité de emergencia registra lecturas de ríos', 403);
+
+  const anterior = (await listRivers()).find((r) => r.name === dto.name);
+  const { data, error } = await supabaseAdmin
+    .from('river_readings')
+    .insert({ ...dto, level: riverLevel(dto.flow_m3s, dto.threshold_orange_m3s, dto.threshold_red_m3s, dto.level), created_by_user_id: userId })
+    .select()
+    .single();
+  if (error) throw dbError('Error al registrar la lectura', error);
+
+  const peso = { rojo: 3, naranja: 2, amarillo: 1, normal: 0 };
+  const sube = (data.level === 'naranja' || data.level === 'rojo') && peso[data.level] > peso[anterior?.level ?? 'normal'];
+  const pushed = sube
+    ? await sendPushToZone(null, {
+        title: `${data.level === 'rojo' ? 'ALERTA ROJA' : 'Alerta naranja'}: ${data.name}`,
+        body: data.flow_m3s
+          ? `Caudal de ${data.flow_m3s} m³/s${data.threshold_red_m3s ? ` (umbral rojo ${data.threshold_red_m3s})` : ''}. Aléjate de la ribera.`
+          : `${data.notes ?? 'Riesgo de desborde o activación.'} Aléjate de cauces y riberas.`,
+        data: { kind: 'alerta_crecida', reading_id: data.id, url: '/rios' },
+      })
+    : 0;
+  return { ...data, pushed };
 }

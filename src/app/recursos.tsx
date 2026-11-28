@@ -98,17 +98,17 @@ export default function Recursos() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: fonts.semiBold, fontSize: 16, marginTop: spacing.md, marginBottom: 6 },
+  label: { fontFamily: fonts.semiBold, fontSize: 18, marginTop: spacing.md, marginBottom: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },
-  titulo: { fontFamily: fonts.bold, fontSize: 16 },
-  cuerpo: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21 },
+  titulo: { fontFamily: fonts.bold, fontSize: 18 },
+  cuerpo: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 27 },
   input: {
     borderWidth: 1.5,
     borderRadius: radius.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: 18,
     backgroundColor: colors.blanco,
     marginTop: spacing.sm,
   },

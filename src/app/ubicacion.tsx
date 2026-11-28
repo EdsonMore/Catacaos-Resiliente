@@ -130,7 +130,7 @@ export default function Ubicacion() {
 
   const irAlPerfil = () => {
     setModalExito(false);
-    router.navigate('/(tabs)/perfil');
+    router.navigate('/(tabs)/seguridad');
   };
 
   const guardar = () => {
@@ -234,7 +234,7 @@ export default function Ubicacion() {
             <Text style={[styles.subModal, { color: p.muted }]}>
               Posición aproximada: {approx.lat}, {approx.lng}
             </Text>
-            <AppButton label="Volver a mi perfil" icon="person-outline" onPress={irAlPerfil} />
+            <AppButton label="Volver a Mi Seguridad" icon="shield-checkmark-outline" onPress={irAlPerfil} />
       </AppModal>
     </Screen>
   );
@@ -260,10 +260,10 @@ const styles = StyleSheet.create({
   },
   inlineBackText: {
     fontFamily: fonts.semiBold,
-    fontSize: 14,
+    fontSize: 18,
   },
-  titulo: { fontFamily: fonts.bold, fontSize: 24, marginTop: spacing.xs, marginBottom: 6 },
-  sub: { fontFamily: fonts.regular, fontSize: 15, marginBottom: spacing.md },
+  titulo: { fontFamily: fonts.bold, fontSize: 26, marginTop: spacing.xs, marginBottom: 6 },
+  sub: { fontFamily: fonts.regular, fontSize: 18, marginBottom: spacing.md },
   labelRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -271,23 +271,23 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: 6,
   },
-  label: { fontFamily: fonts.semibold, fontSize: 15 },
+  label: { fontFamily: fonts.semibold, fontSize: 18 },
   resolviendoRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  resolviendoText: { fontFamily: fonts.medium, fontSize: 13 },
+  resolviendoText: { fontFamily: fonts.medium, fontSize: 16 },
   input: {
     minHeight: 80,
     borderWidth: 1.5,
     borderRadius: radius.md,
     padding: 12,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 18,
     textAlignVertical: 'top',
     backgroundColor: colors.blanco,
   },
-  hint: { fontFamily: fonts.regular, fontSize: 14, marginTop: 6, marginBottom: spacing.md },
+  hint: { fontFamily: fonts.regular, fontSize: 18, marginTop: 6, marginBottom: spacing.md },
   errorText: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: 18,
     color: colors.rojo,
     marginBottom: spacing.sm,
   },
@@ -314,21 +314,21 @@ const styles = StyleSheet.create({
   },
   tituloModal: {
     fontFamily: fonts.bold,
-    fontSize: 22,
+    fontSize: 24,
     textAlign: 'center',
     marginBottom: spacing.xs,
   },
   textoModal: {
     fontFamily: fonts.semiBold,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 18,
+    lineHeight: 28,
     textAlign: 'center',
     marginBottom: spacing.xs,
   },
   subModal: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 18,
+    lineHeight: 26,
     textAlign: 'center',
     marginBottom: spacing.md,
   },

@@ -5,3 +5,4 @@ export * from './data/ubicacion';
 export * from './data/emergencia';
 export * from './data/avisos';
 export * from './data/resiliencia';
+export * from './data/comunidad';

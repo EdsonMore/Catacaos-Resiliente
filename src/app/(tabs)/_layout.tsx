@@ -14,7 +14,7 @@ function TabIcon({ focused, on, off }: { focused: boolean; on: IconName; off: Ic
   const p = usePalette();
   return (
     <View style={[styles.iconPill, focused && { backgroundColor: p.highlight }]}>
-      <Ionicons name={focused ? on : off} size={22} color={focused ? p.text : colors.gris} />
+      <Ionicons name={focused ? on : off} size={30} color={focused ? p.text : colors.gris} />
     </View>
   );
 }
@@ -24,12 +24,12 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { data: emergency } = useEmergencyState();
   const pathname = usePathname();
-  const enPerfil = pathname.endsWith('/perfil');
-  const enMapa = pathname.endsWith('/mapa');
+  // El botón flotante de emergencia sobra donde ya se está reportando o en el centro de seguridad.
+  const sinFab = pathname.endsWith('/reportar') || pathname.endsWith('/seguridad');
   const enInicio = pathname.endsWith('/inicio');
 
   const bottomPadding = Math.max(insets.bottom, 12);
-  const totalBarHeight = 60 + bottomPadding;
+  const totalBarHeight = 76 + bottomPadding;
 
   useEffect(() => {
     if (emergency) useAppStore.getState().setServerEmergency(emergency.status === 'activa');
@@ -61,21 +61,21 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen
-          name="mapa"
+          name="reportar"
           options={{
-            title: 'Mapa',
-            tabBarIcon: ({ focused }) => <TabIcon focused={focused} on="map" off="map-outline" />,
+            title: 'Reportar',
+            tabBarIcon: ({ focused }) => <TabIcon focused={focused} on="alert-circle" off="alert-circle-outline" />,
           }}
         />
         <Tabs.Screen
-          name="perfil"
+          name="seguridad"
           options={{
-            title: 'Perfil',
-            tabBarIcon: ({ focused }) => <TabIcon focused={focused} on="person" off="person-outline" />,
+            title: 'Mi Seguridad',
+            tabBarIcon: ({ focused }) => <TabIcon focused={focused} on="shield-checkmark" off="shield-checkmark-outline" />,
           }}
         />
       </Tabs>
-      {enPerfil || enMapa ? null : (
+      {sinFab ? null : (
         <EmergencyFab top={enInicio ? insets.top + 16 : insets.top + 8} />
       )}
     </View>
@@ -93,10 +93,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -4 },
     elevation: 12,
   },
-  label: { fontFamily: fonts.semiBold, fontSize: 12, marginTop: 1 },
+  label: { fontFamily: fonts.bold, fontSize: 16, marginTop: 2 },
   iconPill: {
-    width: 44,
-    height: 30,
+    width: 64,
+    height: 38,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

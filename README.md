@@ -76,6 +76,12 @@ Cuando se publica un aviso **naranja o rojo** del SENAMHI para Catacaos, aparece
 - **Geografía real de Catacaos.** Usa el contorno oficial del distrito y más de 90 centros poblados, caseríos y calles con coordenadas: Monte Sullón, Narihualá, Simbilá, La Legua, Pedregal, Cumbibira y más.
 - **Privacidad por diseño.** Las ubicaciones se redondean a unos 100 m y los reportes pueden ser anónimos. El nombre y la dirección exacta del afectado solo los ven los voluntarios que acuden y el comité.
 - **Recursos críticos.** Registro de lo que falta y de lo que los vecinos ofrecen: agua, medicinas, transporte y alimentos.
+- **Ríos y quebradas.** Último caudal oficial de los ríos Piura y Chira frente a sus umbrales, y el riesgo de activación de quebradas. Si un río pasa a naranja o rojo, llega un **push de crecida** a toda la región.
+- **Datos con fuente.** Cada albergue, alerta y lectura de río muestra quién lo informó y cuándo. Sin fuente oficial no se publica.
+- **Grupos de apoyo.** Grupos privados de calle o sector, solo por invitación con código. No guardan ubicaciones y quitan coordenadas y enlaces de mapas de los mensajes, para no exponer dónde viven los niños.
+- **Mascotas perdidas y encontradas.** Muro con foto, descripción y zona aproximada (~110 m).
+- **Moderación.** Cualquier vecino puede denunciar un mensaje o un aviso. Con 3 denuncias se oculta solo y el comité decide.
+- **Pensada para adultos mayores.** Letra base de 18 px, contraste de 7:1 (WCAG AAA), botones de 56 px y solo 3 pestañas: Inicio, Reportar y Mi Seguridad.
 
 ---
 
@@ -136,6 +142,10 @@ Ese archivo crea en un solo paso:
 - las alertas SENAMHI, los albergues y los recursos críticos;
 - los avisos en tiempo real y la sincronización offline.
 
+Después ejecuta `supabase/migrations/0002_datos_oficiales_y_comunidad.sql`, que suma ríos, grupos, mascotas y moderación y **borra los datos de ejemplo**.
+
+> **Datos de la emergencia:** `supabase/seeds/datos_oficiales_2026-11-28.sql` trae el aviso SENAMHI, el río Chira, las quebradas y el refugio San Pablo I. **Confirma cada cifra con su fuente y completa los enlaces antes de ejecutarlo.** Lo recomendable es cargar estos datos desde el panel municipal, que exige la fuente.
+
 > Opcional, para una demostración: ejecuta `supabase/seeds/demo_reportes_catacaos.sql`, que carga reportes de ejemplo en el mapa de calor. Vencen solos a las 6 horas. Con `npm run seed`, desde `backend/`, se crean las cuentas de demo (vecino, comité y administrador); sus contraseñas se toman de `backend/.env`.
 
 ### 7.2 Backend
@@ -163,7 +173,7 @@ npx tsc --noEmit && npx expo lint                     # app
 cd backend && npm run typecheck && npm run lint && npm test   # backend
 ```
 
-> ⚠️ **Datos de ejemplo:** la alerta SENAMHI inicial y los 10 albergues cargados son **simulados**, aunque están en locales reales de Catacaos. La app los señala como tales. Antes del uso real hay que reemplazarlos por los albergues que habilite oficialmente la municipalidad. El SENAMHI no ofrece una API pública de avisos, así que el comité publica cada alerta oficial desde el panel.
+> ℹ️ **Origen de los datos:** SENAMHI y ANA no ofrecen una API pública estable de avisos ni de caudales. El comité copia cada boletín oficial desde el panel municipal, con su enlace, y la app muestra la fuente y la hora de cada dato.
 
 ---
 

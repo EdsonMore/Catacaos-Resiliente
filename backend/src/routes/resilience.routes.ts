@@ -1,8 +1,8 @@
 import { Router, type Request } from 'express';
 import { requireAuth } from '../middlewares/requireAuth';
 import { AppError } from '../middlewares/errorHandler';
-import { createWeatherAlertSchema, pushTokenSchema, validate } from '../utils/validators';
-import { createAlert, getDashboard, listActiveAlerts, listShelters } from '../services/resilience.service';
+import { createRiverReadingSchema, createWeatherAlertSchema, pushTokenSchema, validate } from '../utils/validators';
+import { createAlert, createRiverReading, getDashboard, listActiveAlerts, listRivers, listShelters } from '../services/resilience.service';
 import { savePushToken } from '../services/push.service';
 
 // Catacaos-Resiliente: alertas tempranas (SENAMHI), albergues, panel municipal y tokens push.
@@ -34,6 +34,32 @@ router.get('/alerts', requireAuth, async (req, res, next) => {
 router.post('/alerts', requireAuth, validate(createWeatherAlertSchema), async (req, res, next) => {
   try {
     res.status(201).json({ success: true, data: await createAlert(uid(req), req.body), code: 201 });
+  } catch (e) {
+    next(e);
+  }
+});
+
+/**
+ * @openapi
+ * /rivers:
+ *   get:
+ *     summary: Última lectura de cada río y quebrada (ANA / SENAMHI)
+ *     tags: [Catacaos-Resiliente]
+ *   post:
+ *     summary: Registrar una lectura oficial (comité). Si sube a naranja o rojo, avisa y manda push a todos.
+ *     tags: [Catacaos-Resiliente]
+ */
+router.get('/rivers', requireAuth, async (_req, res, next) => {
+  try {
+    res.json({ success: true, data: await listRivers(), code: 200 });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post('/rivers', requireAuth, validate(createRiverReadingSchema), async (req, res, next) => {
+  try {
+    res.status(201).json({ success: true, data: await createRiverReading(uid(req), req.body), code: 201 });
   } catch (e) {
     next(e);
   }
