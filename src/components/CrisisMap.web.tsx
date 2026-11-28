@@ -1,11 +1,11 @@
 import { createElement, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Coords } from '@/utils/geo';
-import { buildBarrioMapHtml, type BarrioPoint } from './mapHtml';
+import { buildCrisisMapHtml, type CrisisPoint } from './mapHtml';
 
 type Props = {
   center: Coords;
-  points: BarrioPoint[];
+  points: CrisisPoint[];
   selectedId?: string | null;
   userLocation?: Coords | null;
   userFocusTrigger?: number;
@@ -16,7 +16,7 @@ type Props = {
 };
 
 type FrameWindow = Window & {
-  setPoints?: (points: BarrioPoint[], shouldFit?: boolean) => void;
+  setPoints?: (points: CrisisPoint[], shouldFit?: boolean) => void;
   focusPoint?: (id: string | null, lat?: number, lng?: number) => void;
   setUserLocation?: (lat: number | null, lng: number | null, centerOnUser?: boolean) => void;
   fitAllPoints?: () => void;
@@ -25,7 +25,7 @@ type FrameWindow = Window & {
 };
 
 // En navegador de escritorio el mapa va en un iframe. Los puntos se actualizan sin recargar.
-export function BarrioMap({
+export function CrisisMap({
   center,
   points,
   selectedId = null,
@@ -37,7 +37,7 @@ export function BarrioMap({
   height,
 }: Props) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
-  const [srcDoc] = useState(() => buildBarrioMapHtml(center, points));
+  const [srcDoc] = useState(() => buildCrisisMapHtml(center, points));
   const [ready, setReady] = useState(false);
   const pressRef = useRef(onPointPress);
   const clearRef = useRef(onMapClear);
@@ -74,7 +74,7 @@ export function BarrioMap({
           id?: string;
           same?: boolean;
         };
-        if (!data || data.source !== 'barrio-map') return;
+        if (!data || data.source !== 'crisis-map') return;
         handleMsg(data);
       } catch {
         // Mensajes ajenos se ignoran.
@@ -90,7 +90,7 @@ export function BarrioMap({
   useEffect(() => {
     if (!ready) return;
     const win = frameRef.current?.contentWindow as FrameWindow | null | undefined;
-    win?.setPoints?.(JSON.parse(payload) as BarrioPoint[], false);
+    win?.setPoints?.(JSON.parse(payload) as CrisisPoint[], false);
   }, [payload, ready]);
 
   const pointsRef = useRef(points);
@@ -136,7 +136,7 @@ export function BarrioMap({
       {createElement('iframe', {
         ref: frameRef,
         srcDoc,
-        title: 'Mapa del barrio',
+        title: 'Mapa de crisis',
         onLoad: () => setReady(true),
         style: { width: '100%', height: '100%', border: 0 },
       })}

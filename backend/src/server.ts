@@ -3,10 +3,10 @@ import { env } from './config/env';
 import { logger } from './utils/logger';
 
 /**
- * Entry point del servidor Backend de Barrio con observabilidad estructurada.
+ * Entry point del servidor de Catacaos-Resiliente con observabilidad estructurada.
  */
 const server = app.listen(env.PORT, () => {
-  logger.info(`🚀 Servidor Backend Barrio iniciado exitosamente en puerto ${env.PORT}`, {
+  logger.info(`🚀 Servidor Catacaos-Resiliente iniciado en puerto ${env.PORT}`, {
     entorno: env.NODE_ENV,
     puerto: env.PORT,
     apiBase: `http://localhost:${env.PORT}/api/v1`,

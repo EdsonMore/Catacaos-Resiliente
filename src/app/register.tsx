@@ -327,10 +327,9 @@ export default function Register() {
 
         // Si Supabase devuelve sesión inmediata (auto-confirm activo)
         if (data.session) {
-          // public.users lo crea el trigger SQL handle_new_user (0002/0025); con RLS el cliente no
-          // puede escribirlo. El trigger ignora el sector elegido aquí y asigna siempre la zona
-          // Castilla: se relee la fila real en vez de reusar `zonaSeleccionada`, para no mandar al
-          // backend un zone_id de sector que ya no coincide con el guardado y dispare un 403.
+          // public.users lo crea el trigger SQL handle_new_user con la zona que contiene la ubicación
+          // (el sector elegido es solo referencia): se relee la fila real en vez de reusar
+          // `zonaSeleccionada`, para no mandar al backend un zone_id que no coincide y dispare un 403.
           let zoneId = zonaSeleccionada?.id ?? '';
           try {
             const { data: dbUser } = await supabase
@@ -353,9 +352,7 @@ export default function Register() {
 
           // Por si algo (ej. el interceptor de api/client.ts) ya disparó una petición con la
           // zona vieja mientras se resolvía la real: se descarta todo lo cacheado y se obliga a
-          // reconsultar con la zona ya correcta antes de navegar al inicio. No se pre-calienta
-          // mySavedLocation con zonaSeleccionada?.id: ese sector ya no es el zoneId real (todos
-          // los vecinos quedan en Castilla), así que esa clave de caché sería incorrecta.
+          // reconsultar con la zona ya correcta antes de navegar al inicio.
           queryClient.clear();
           await queryClient.invalidateQueries();
 
@@ -397,9 +394,9 @@ export default function Register() {
     >
       <View style={styles.container}>
         <View style={styles.headerRow}>
-          <Image source={iconApp} style={styles.marcaMini} accessibilityLabel="Barrio" />
+          <Image source={iconApp} style={styles.marcaMini} accessibilityLabel="Catacaos Resiliente" />
           <Text style={[styles.titulo, { color: p.text }]}>
-            {mode === 'login' ? 'Bienvenido a Barrio' : 'Únete a tu Barrio'}
+            {mode === 'login' ? 'Bienvenido a Catacaos Resiliente' : 'Únete a la red de Catacaos'}
           </Text>
         </View>
         {mode === 'register' ? (
@@ -627,7 +624,7 @@ export default function Register() {
             </View>
           ) : (
             <AppButton
-              label={mode === 'login' ? 'Entrar a mi barrio' : 'Registrarme en el barrio'}
+              label={mode === 'login' ? 'Entrar' : 'Crear mi cuenta'}
               variant="accent"
               onPress={handleSubmit}
               disabled={!canSubmit}

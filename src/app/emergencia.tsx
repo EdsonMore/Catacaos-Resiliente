@@ -81,7 +81,7 @@ export default function Emergencia() {
   const cabecera = (
     <>
       <View style={styles.cabecera}>
-        <Image source={iconEmergencia} style={styles.iconoEmergencia} accessibilityLabel="Modo emergencia de Barrio" />
+        <Image source={iconEmergencia} style={styles.iconoEmergencia} accessibilityLabel="Modo emergencia de Catacaos" />
         <View style={{ flex: 1 }}>
           <Text style={[styles.seccion, { color: p.text, marginTop: 0, marginBottom: 2 }]}>Ayuda cerca de ti</Text>
           <Text style={{ color: p.muted, fontFamily: fonts.regular, fontSize: 15 }}>
@@ -332,7 +332,7 @@ export default function Emergencia() {
               style={styles.menuRow}
             >
               <Ionicons name="logo-whatsapp" size={20} color={colors.azul} />
-              <Text style={[styles.menuRowText, { color: p.text }]}>Difundir en WhatsApp del barrio</Text>
+              <Text style={[styles.menuRowText, { color: p.text }]}>Difundir por WhatsApp</Text>
             </Pressable>
             {NUMEROS_EMERGENCIA.map((n) => (
               <Pressable

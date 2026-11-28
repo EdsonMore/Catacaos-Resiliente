@@ -1,5 +1,4 @@
 import { SERVICE_AREAS, type Coords } from '@/utils/geo';
-import type { FavorType, FavorUrgency, OficioCategory } from '@/types';
 
 export type MapHtmlOptions = {
   maxBounds?: [[number, number], [number, number]];
@@ -130,11 +129,11 @@ export function buildMapHtml(initial: Coords, options?: MapHtmlOptions) {
 
     function send(ll, zoneId) {
       marker.setLatLng(ll);
-      var payload = { source: 'barrio-map', lat: ll.lat, lng: ll.lng };
+      var payload = { source: 'crisis-map', lat: ll.lat, lng: ll.lng };
       if (zoneId) payload.zoneId = zoneId;
       var msg = JSON.stringify(payload);
       if (typeof eventCallback === 'function') {
-        try { eventCallback(msg); } catch (err) { console.warn('barrio-map: error en callback', err); }
+        try { eventCallback(msg); } catch (err) { console.warn('crisis-map: error en callback', err); }
       }
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
         window.ReactNativeWebView.postMessage(msg);
@@ -161,20 +160,18 @@ export function buildMapHtml(initial: Coords, options?: MapHtmlOptions) {
 </html>`;
 }
 
-export type BarrioPoint = {
+export type CrisisPoint = {
   id: string;
   lat: number;
   lng: number;
-  kind: 'pedir' | 'ofrecer' | 'oficio' | 'emergencia';
+  kind: 'emergencia' | 'albergue';
   label: string;
-  urgency?: FavorUrgency;
-  type?: FavorType;
-  oficioCategory?: OficioCategory;
-  authorName?: string;
+  // Solo albergues: false = lleno o cerrado.
+  open?: boolean;
 };
 
-// Mapa de barrio: muestra un punto con icono SVG vectorial por cada publicación, oficio o reporte.
-export function buildBarrioMapHtml(center: Coords, initialPoints: BarrioPoint[] = []) {
+// Mapa de crisis: un punto por cada reporte de emergencia y por cada albergue.
+export function buildCrisisMapHtml(center: Coords, initialPoints: CrisisPoint[] = []) {
   const initialJson = JSON.stringify(initialPoints).replace(/</g, '\\u003c');
   const AREAS_LEAFLET = JSON.stringify(SERVICE_AREAS.map((a) => a.outline.map(([lng, lat]) => [lat, lng])));
   return `<!DOCTYPE html>
@@ -209,17 +206,15 @@ export function buildBarrioMapHtml(center: Coords, initialPoints: BarrioPoint[] 
     .user-pulse{position:absolute;width:30px;height:30px;border-radius:50%;background:rgba(43,74,140,.28);animation:pulse 2s infinite;pointer-events:none}
     .user-dot{width:14px;height:14px;border-radius:50%;background:#2B4A8C;border:3px solid #fff;box-shadow:0 2px 6px rgba(19,46,102,.4)}
     @keyframes pulse{0%{transform:scale(.82);opacity:.9}70%{transform:scale(1.38);opacity:0}100%{transform:scale(1.38);opacity:0}}
-    .leaflet-tooltip.barrio-tip{background:#132E66;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-    .leaflet-tooltip-top.barrio-tip:before{border-top-color:#132E66}
+    .leaflet-tooltip.crisis-tip{background:#132E66;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+    .leaflet-tooltip-top.crisis-tip:before{border-top-color:#132E66}
   </style>
 </head>
 <body>
   <div id="map"></div>
   <div class="leg">
-    <span class="leg-item"><span class="dot" style="background:#132E66"></span>Piden</span>
-    <span class="leg-item"><span class="dot" style="background:#EA982B"></span>Ofrecen</span>
-    <span class="leg-item"><span class="dot" style="background:#2E7D5B"></span>Oficios</span>
-    <span class="leg-item"><span class="dot" style="background:#D32F2F"></span>Alertas</span>
+    <span class="leg-item"><span class="dot" style="background:#D32F2F"></span>Emergencias</span>
+    <span class="leg-item"><span class="dot" style="background:#2E7D5B"></span>Albergues</span>
   </div>
   <div class="vacio" id="vacio">No hay puntos con estos filtros</div>
   <script>
@@ -244,12 +239,12 @@ export function buildBarrioMapHtml(center: Coords, initialPoints: BarrioPoint[] 
     };
 
     function send(msg) {
-      var payloadObj = Object.assign({ source: 'barrio-map' }, msg);
+      var payloadObj = Object.assign({ source: 'crisis-map' }, msg);
       var s = JSON.stringify(payloadObj);
       if (typeof eventCb === 'function') {
         try {
           eventCb(payloadObj);
-        } catch (e) { console.warn('barrio-map: error en callback', e); }
+        } catch (e) { console.warn('crisis-map: error en callback', e); }
       }
       if (window.ReactNativeWebView) {
         window.ReactNativeWebView.postMessage(s);
@@ -263,48 +258,17 @@ export function buildBarrioMapHtml(center: Coords, initialPoints: BarrioPoint[] 
       if (p.kind === 'emergencia') {
         return '<svg ' + common + '><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
       }
-      if (p.kind === 'oficio') {
-        return '<svg ' + common + '><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>';
-      }
-      var t = p.type || 'otros';
-      if (t === 'herramienta') {
-        return '<svg ' + common + '><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
-      }
-      if (t === 'ayuda_temporal') {
-        return '<svg ' + common + '><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
-      }
-      if (t === 'donacion_materiales') {
-        return '<svg ' + common + '><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
-      }
-      if (t === 'intercambio_habilidades') {
-        return '<svg ' + common + '><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>';
-      }
-      if (t === 'movilidad_solidaria') {
-        return '<svg ' + common + '><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>';
-      }
-      return '<svg ' + common + '><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+      // Albergue: casa.
+      return '<svg ' + common + '><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>';
     }
 
     function buildPinIcon(p, isSelected) {
-      var bg = '#132E66';
-      var fg = '#ffffff';
-      if (p.kind === 'ofrecer') {
-        bg = '#EA982B';
-        fg = '#132E66';
-      } else if (p.kind === 'oficio') {
-        bg = '#2E7D5B';
-        fg = '#ffffff';
-      } else if (p.kind === 'emergencia') {
-        bg = '#D32F2F';
-        fg = '#ffffff';
-      }
-
-      // Ondas rojas: reportes de emergencia. Ondas azules: pedidos de nivel urgente o emergencia.
-      // Los demás puntos urgentes (ofrecimientos) conservan el anillo simple.
+      // Rojo con ondas: reporte de emergencia. Verde: albergue abierto. Gris: albergue lleno o cerrado.
       var isEmergency = p.kind === 'emergencia';
-      var nivelAlto = p.urgency === 'urgente' || p.urgency === 'emergencia';
-      var isPedidoUrgente = p.kind === 'pedir' && nivelAlto;
-      var isUrgent = !isEmergency && !isPedidoUrgente && nivelAlto;
+      var bg = isEmergency ? '#D32F2F' : p.open === false ? '#9E9E9E' : '#2E7D5B';
+      var fg = '#ffffff';
+      var isPedidoUrgente = false;
+      var isUrgent = false;
       var svg = svgIconFor(p, fg);
       var safeId = String(p.id).replace(/"/g, '');
       var html = '<div class="pin-wrap ' + (isSelected ? 'pin-selected' : '') + '" data-pin-id="' + safeId + '">' +
@@ -420,7 +384,7 @@ export function buildBarrioMapHtml(center: Coords, initialPoints: BarrioPoint[] 
         }).addTo(layer);
 
         markersById[p.id] = m;
-        m.bindTooltip(p.label, { direction: 'top', offset: [0, -15], className: 'barrio-tip', interactive: false });
+        m.bindTooltip(p.label, { direction: 'top', offset: [0, -15], className: 'crisis-tip', interactive: false });
         m.on('click', function () {
           window.handlePinClick(p.id);
         });
@@ -511,7 +475,7 @@ export function buildBarrioMapHtml(center: Coords, initialPoints: BarrioPoint[] 
         iconAnchor: [16, 16]
       });
       var um = L.marker([lat, lng], { icon: uIcon, zIndexOffset: 900, interactive: false }).addTo(userLayer);
-      um.bindTooltip('Tu ubicación · Radio vecinal 500 m', { direction: 'top', offset: [0, -12], className: 'barrio-tip' });
+      um.bindTooltip('Tu ubicación · Tu ubicación aproximada', { direction: 'top', offset: [0, -12], className: 'crisis-tip' });
       if (centerOnUser) {
         map.setView([lat, lng], 16, { animate: true });
       }

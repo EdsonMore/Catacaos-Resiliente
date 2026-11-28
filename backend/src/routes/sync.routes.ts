@@ -35,7 +35,7 @@ const router = Router();
  *                   format: uuid
  *                 operation:
  *                   type: string
- *                   example: create_favor
+ *                   example: create_vulnerability_report
  *                 payload:
  *                   type: object
  *     responses:

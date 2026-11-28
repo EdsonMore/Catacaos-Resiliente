@@ -1,10 +1,5 @@
 import { api } from './client';
 import type {
-  FavorType,
-  FavorIntent,
-  FavorUrgency,
-  ModerationStatus,
-  OficioCategory,
   AlertLevel,
   ReportCategory,
   ResourceKind,
@@ -14,10 +9,8 @@ import type {
   WaterLevel,
 } from '@/types';
 
-// =====================================================================
 // ============================================================================
 // TIPOS DE RESPUESTA DEL BACKEND (claves snake_case de Postgres)
-// =====================================================================
 // ============================================================================
 
 export interface BackendZone {
@@ -26,65 +19,6 @@ export interface BackendZone {
   city: string;
   center_lat: number | null;
   center_lng: number | null;
-}
-
-export interface BackendOficio {
-  id: string;
-  category: OficioCategory;
-  name: string;
-  is_active?: boolean;
-}
-
-export interface BackendProfile {
-  id: string;
-  user_id: string;
-  oficio_id: string;
-  zone_id: string | null;
-  description: string | null;
-  years_experience: number | null;
-  location_lat?: number | null;
-  location_lng?: number | null;
-  is_visible: boolean;
-  validated_count: number;
-  is_validated: boolean;
-  created_at: string;
-  user: {
-    id: string;
-    full_name: string;
-    avatar_url: string | null;
-    zone_id: string | null;
-  } | null;
-  oficio: BackendOficio | null;
-}
-
-export interface BackendFavor {
-  id: string;
-  author_id: string;
-  zone_id: string | null;
-  type: FavorType;
-  title: string;
-  description: string | null;
-  status: 'abierta' | 'en_curso' | 'cerrada' | 'cancelada';
-  client_id: string;
-  created_at: string;
-  urgency: FavorUrgency;
-  intent?: FavorIntent;
-  moderation_status: ModerationStatus;
-  moderation_reason?: string | null;
-  // Solo vienen en GET /favors/:id.
-  can_edit?: boolean;
-  is_deactivated?: boolean;
-  assigned_to_user_id?: string | null;
-  location_lat?: number | null;
-  location_lng?: number | null;
-  author?: {
-    id: string;
-    full_name: string;
-    avatar_url: string | null;
-  } | null;
-  interests?: { id: string; user_id: string }[];
-  // Solo en GET /favors/:id: el backend ya no manda los datos de los demas interesados.
-  interested_count?: number;
 }
 
 export interface BackendEmergencyState {
@@ -139,55 +73,15 @@ export interface BackendResource {
   user?: { id: string; full_name: string } | null;
 }
 
-// =====================================================================
 // ============================================================================
 // ZONAS (pública, la usa el registro)
-// =====================================================================
 // ============================================================================
 
 export const listZones = () => api.get<BackendZone[]>('/zones');
 
-// =====================================================================
 // ============================================================================
-// OFICIOS Y PERFILES
-// =====================================================================
+// PERFIL: ubicación del vecino (decide su zona y lo guía al albergue más cercano)
 // ============================================================================
-
-export const listOficios = () => api.get<BackendOficio[]>('/profiles/oficios');
-
-export const listProfiles = (params: { zoneId: string; category?: OficioCategory }) => {
-  const query = new URLSearchParams();
-  query.set('zone_id', params.zoneId);
-  if (params.category) query.set('category', params.category);
-  return api.get<BackendProfile[]>(`/profiles?${query.toString()}`);
-};
-
-export const getProfileById = (id: string) => api.get<BackendProfile>(`/profiles/${id}`);
-
-export const getVouchStatus = (id: string) =>
-  api.get<{ hasVouched: boolean }>(`/profiles/${id}/vouch/status`);
-
-export const vouchProfile = (profileId: string) =>
-  api.post<{ profile: BackendProfile; vouch: unknown }>(`/profiles/${profileId}/vouch`);
-
-export const contactProfile = (profileId: string, initialMessage?: string) =>
-  api.post<{ conversation_id: string; is_new: boolean }>(`/profiles/${profileId}/contact`, {
-    initial_message: initialMessage,
-  });
-
-export interface UpsertProfilePayload {
-  // Con id, el backend actualiza ese perfil (incluido el oficio) en lugar de crear otro.
-  id?: string;
-  oficio_id: string;
-  zone_id: string;
-  description: string | null;
-  years_experience: number | null;
-  location_lat?: number | null;
-  location_lng?: number | null;
-}
-
-export const upsertProfile = (payload: UpsertProfilePayload) =>
-  api.post<BackendProfile>('/profiles', payload);
 
 export interface SaveMyLocationPayload {
   lat: number;
@@ -198,98 +92,14 @@ export interface SaveMyLocationPayload {
 export const saveMyLocation = (payload: SaveMyLocationPayload) =>
   api.patch<SaveMyLocationPayload>('/profiles/me/location', payload);
 
-export interface SuggestDescriptionPayload {
-  category: OficioCategory;
-  oficio_name?: string;
-  years_experience?: number;
-  notes?: string;
-}
-
-// Borrador de descripción generado con IA en el backend; el vecino lo edita antes de guardar.
-export const suggestProfileDescription = (payload: SuggestDescriptionPayload) =>
-  api.post<{ description: string }>('/profiles/suggest-description', payload);
-
-export const deleteProfile = (id: string) =>
-  api.delete<{ id: string }>(`/profiles/${id}`);
-
-// =====================================================================
-// ============================================================================
-// FAVORES
-// =====================================================================
-// ============================================================================
-
-export interface ListFavorsParams {
-  zoneId: string;
-  type?: FavorType;
-  intent?: FavorIntent;
-  mine?: boolean;
-  limit?: number;
-  offset?: number;
-}
-
-export const listFavors = (params: ListFavorsParams) => {
-  const query = new URLSearchParams();
-  query.set('zone_id', params.zoneId);
-  if (params.type) query.set('type', params.type);
-  if (params.intent) query.set('intent', params.intent);
-  if (params.mine !== undefined) query.set('mine', String(params.mine));
-  if (params.limit !== undefined) query.set('limit', String(params.limit));
-  if (params.offset !== undefined) query.set('offset', String(params.offset));
-  return api.get<BackendFavor[]>(`/favors?${query.toString()}`);
-};
-
-export const getFavorById = (id: string) => api.get<BackendFavor>(`/favors/${id}`);
-
-export interface CreateFavorPayload {
-  location_lat?: number | null;
-  location_lng?: number | null;
-  client_id: string;
-  zone_id: string;
-  type: FavorType;
-  title: string;
-  description?: string | null;
-  urgency: FavorUrgency;
-  intent?: FavorIntent;
-}
-
-export const createFavor = (payload: CreateFavorPayload) =>
-  api.post<BackendFavor>('/favors', payload);
-
-// El backend no admite cambiar urgency en PATCH: solo contenido.
-export interface UpdateFavorPayload {
-  type?: FavorType;
-  title?: string;
-  description?: string | null;
-  status?: 'abierta' | 'en_curso' | 'cerrada' | 'cancelada';
-  assigned_to_user_id?: string | null;
-}
-
-export const updateFavor = (id: string, payload: UpdateFavorPayload) =>
-  api.patch<BackendFavor>(`/favors/${id}`, payload);
-
-export const deleteFavor = (id: string) => api.delete<BackendFavor>(`/favors/${id}`);
-
-// El backend abre la conversación con el autor al responder y devuelve su id.
-export const expressInterest = (favorId: string, message?: string) =>
-  api.post<{ conversation_id: string }>(`/favors/${favorId}/interest`, { message: message ?? null });
-
-export const reportFavor = (favorId: string, reason: string) =>
-  api.post<{ hidden: boolean }>(`/favors/${favorId}/report`, { reason });
-
-// =====================================================================
 // ============================================================================
 // NOTIFICACIONES
-// =====================================================================
 // ============================================================================
 
 export type BackendNotificationType =
-  | 'visto_bueno_recibido'
-  | 'interes_en_favor'
   | 'reporte_actualizado'
   | 'emergencia_activada'
-  | 'nueva_publicacion'
   | 'sistema'
-  | 'nuevo_mensaje'
   | 'reporte_emergencia'
   | 'reporte_atendido'
   | 'reporte_escalado'
@@ -299,7 +109,7 @@ export interface BackendNotification {
   id: string;
   user_id: string;
   type: BackendNotificationType;
-  // Depende del tipo: interes_en_favor trae favor_id, favor_title, conversation_id, responder_name.
+  // Depende del tipo: los de reportes traen report_id; los de sistema, kind (ej. alerta_temprana).
   payload: Record<string, unknown>;
   read_at: string | null;
   created_at: string;
@@ -320,71 +130,7 @@ export const deleteNotification = (id: string) => api.delete<{ id: string }>(`/n
 export const deleteReadNotifications = () => api.delete<{ deleted: number }>('/notifications/read');
 
 // ============================================================================
-// CHAT
-// ============================================================================
-
-export interface BackendChatUser {
-  id: string;
-  full_name: string;
-  avatar_url: string | null;
-}
-
-export interface BackendConversation {
-  id: string;
-  favor_id: string;
-  author_id: string;
-  responder_id: string;
-  author_muted: boolean;
-  responder_muted: boolean;
-  closed_at: string | null;
-  last_message_at: string | null;
-  created_at: string;
-  // Solo viene en el detalle: indica si quien consulta bloqueó al otro vecino.
-  blocked_by_me?: boolean;
-  other_profile_id?: string | null;
-  favor: { id: string; title: string; status?: string } | null;
-  author: BackendChatUser | null;
-  responder: BackendChatUser | null;
-}
-
-export interface BackendMessage {
-  id: string;
-  conversation_id: string;
-  sender_id: string;
-  body: string;
-  images: string[];
-  read_at: string | null;
-  created_at: string;
-}
-
-export type ReportReason = 'spam' | 'contenido_inapropiado' | 'datos_falsos' | 'acoso' | 'otro';
-
-export const listConversations = (favorId?: string) =>
-  api.get<BackendConversation[]>(`/conversations${favorId ? `?favor_id=${favorId}` : ''}`);
-
-export const getConversation = (id: string) => api.get<BackendConversation>(`/conversations/${id}`);
-
-export const updateConversation = (id: string, changes: { muted?: boolean; closed?: true }) =>
-  api.patch<BackendConversation>(`/conversations/${id}`, changes);
-
-export const listMessages = (conversationId: string) =>
-  api.get<BackendMessage[]>(`/conversations/${conversationId}/messages`);
-
-export const sendMessage = (conversationId: string, body: string, images: string[] = []) =>
-  api.post<BackendMessage>(`/conversations/${conversationId}/messages`, { body, images });
-
-export const blockConversationUser = (conversationId: string) =>
-  api.post<{ blocked_user_id: string }>(`/conversations/${conversationId}/block`);
-
-export const unblockConversationUser = (conversationId: string) =>
-  api.delete<{ unblocked_user_id: string }>(`/conversations/${conversationId}/block`);
-
-export const reportConversationUser = (conversationId: string, reason: ReportReason, details?: string) =>
-  api.post<unknown>(`/conversations/${conversationId}/report`, { reason, details: details ?? null });
-
-// ============================================================================
 // EMERGENCIA
-// =====================================================================
 // ============================================================================
 
 export const getEmergencyState = (zoneId: string) =>
@@ -435,6 +181,9 @@ export const createReport = (payload: CreateReportPayload) =>
 
 export const listResources = (zoneId: string) =>
   api.get<BackendResource[]>(`/resources?zoneId=${zoneId}`);
+
+export const createResource = (payload: { kind: ResourceKind; resource: ResourceType; quantity?: number | null; notes?: string | null }) =>
+  api.post<BackendResource>('/resources', payload);
 
 // =====================================================================
 // CATACAOS-RESILIENTE: ALERTAS, ALBERGUES, PANEL MUNICIPAL, PUSH
@@ -521,15 +270,13 @@ export const getDashboard = () => api.get<Dashboard>('/dashboard');
 export const savePushToken = (token: string, platform: 'ios' | 'android') =>
   api.post<{ saved: boolean }>('/push-tokens', { token, platform });
 
-// =====================================================================
 // ============================================================================
 // SINCRONIZACIÓN OFFLINE
-// =====================================================================
 // ============================================================================
 
 export interface SyncOperation {
   client_id: string;
-  operation: 'create_favor' | 'create_vulnerability_report';
+  operation: 'create_vulnerability_report';
   payload: Record<string, unknown>;
 }
 

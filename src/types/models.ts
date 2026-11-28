@@ -18,52 +18,6 @@ export interface User {
   isAnonymousByDefault: boolean;
 }
 
-export interface Oficio {
-  id: string;
-  category: E.OficioCategory;
-  name: string;
-}
-
-export interface ProfessionalProfile {
-  id: string;
-  userId: string;
-  user: Pick<User, 'id' | 'fullName' | 'avatarUrl'>;
-  oficio: Oficio;
-  zoneId: string;
-  description: string;
-  yearsExperience: number | null;
-  distanceKm?: number;
-  validatedCount: number;
-  isValidated: boolean;
-  hasVouchedByMe: boolean;
-  location?: { lat: number; lng: number } | null;
-}
-
-export interface Favor {
-  id: string;
-  authorId: string;
-  author: Pick<User, 'id' | 'fullName'>;
-  zoneId: string;
-  type: E.FavorType;
-  title: string;
-  description: string | null;
-  status: E.FavorStatus;
-  distanceKm?: number;
-  interestedCount: number;
-  hasInterestedByMe: boolean;
-  createdAt: string;
-  syncStatus: E.SyncStatus;
-  location?: { lat: number; lng: number } | null;
-  urgency: E.FavorUrgency;
-  intent: E.FavorIntent;
-  moderationStatus: E.ModerationStatus;
-  moderationReason: string | null;
-  // Solo GET /favors/:id los calcula; en los listados quedan en false.
-  canEdit: boolean;
-  isDeactivated: boolean;
-  assignedToUserId?: string | null;
-}
-
 export interface SupportService {
   id: string;
   name: string;

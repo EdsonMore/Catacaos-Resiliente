@@ -47,7 +47,7 @@ export default function Avisos() {
         <EmptyState
           icon="notifications-outline"
           title="Aún no tienes avisos"
-          message="Aquí te avisamos cuando alguien publique una ayuda o un oficio, o responda a tu favor."
+          message="Aquí te avisamos de alertas SENAMHI, reportes de emergencia en tu zona y voluntarios que acuden."
         />
       ) : (
         <>

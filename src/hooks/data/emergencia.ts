@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   attendReport,
   createReport,
+  createResource,
   getEmergencyState,
   listReports,
   listResources,
@@ -122,6 +123,17 @@ export function useResources() {
     queryKey: ['resources', zoneId],
     enabled: Boolean(zoneId),
     queryFn: async () => (await listResources(zoneId!)).map(mapResource),
+  });
+}
+
+export function useCreateResource() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createResource,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['resources'] });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
   });
 }
 

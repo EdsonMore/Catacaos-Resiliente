@@ -11,7 +11,7 @@ Catacaos-Resiliente es una plataforma móvil y web que conecta a los vecinos, a 
 Las lluvias de esta temporada golpean a Catacaos con más fuerza que a casi cualquier otro distrito de Piura:
 
 - **Lluvias de más de 100 mm.** El Senamhi prevé que las precipitaciones más intensas se concentren en Catacaos, con acumulados que podrían superar los 100 mm.
-- **Inundaciones en varios distritos a la vez.** Castilla, Piura, Veintiséis de Octubre y Catacaos ya reportan inundaciones. Los recursos de la región se reparten entre varios frentes al mismo tiempo.
+- **Inundaciones en varios distritos a la vez.** Catacaos, Piura, Veintiséis de Octubre y otros distritos de la región ya reportan inundaciones. Los recursos de la región se reparten entre varios frentes al mismo tiempo.
 - **Desagüe colapsado en Monte Sullón.** En este centro poblado las calles están inundadas, el desagüe colapsó y las vías quedaron intransitables. Hay aguas servidas en la calle y un riesgo sanitario inmediato.
 - **Más de 36 000 conexiones de agua potable afectadas.** La paralización de pozos y estaciones de bombeo dejó sin agua a miles de familias de Piura y Catacaos, justo cuando más la necesitan.
 - **No hay un sistema centralizado.** La Municipalidad de Catacaos no tiene una herramienta para monitorear la emergencia ni para comunicarse con los vecinos. La información llega por llamadas sueltas, grupos de WhatsApp y radio. Así se duplican esfuerzos y se pierden casos urgentes.
@@ -111,7 +111,7 @@ La emergencia no termina en los límites de Catacaos, y la plataforma tampoco.
 
 Cada distrito es una **zona** de la base de datos con su contorno geográfico. Al registrarse o guardar su ubicación, el vecino queda asignado solo a su distrito. Reportes, alertas, albergues y voluntarios ya se filtran por zona.
 
-Castilla ya funciona como segunda zona. Para sumar **Piura, Veintiséis de Octubre** o cualquier otro distrito:
+Para sumar **Piura, Veintiséis de Octubre** o cualquier otro distrito:
 
 1. **Base de datos:** agregar **una fila** en la tabla `zones` con el nombre y el contorno del distrito (se obtiene gratis de OpenStreetMap).
 2. **App y backend:** agregar el mismo contorno a la lista de distritos atendidos (`SERVICE_AREAS` en `src/utils/geo.ts` y en `backend/src/utils/serviceArea.ts`).
@@ -128,16 +128,15 @@ El objetivo es empezar con un **piloto en Catacaos** y crecer hacia una **red re
 **Requisitos:** Node.js 20 o superior, un proyecto en [Supabase](https://supabase.com) y Expo Go, un emulador o un navegador.
 
 ### 7.1 Base de datos
-En el **SQL Editor** de Supabase, ejecuta en orden los archivos de `supabase/migrations/`, del `0001` al `0040`. Si el proyecto está vacío, también puedes usar `npm run reset-db` desde `backend/`; necesita `DATABASE_URL` en `backend/.env`.
+En un proyecto de Supabase **vacío**, ejecuta `supabase/migrations/0001_initial_schema_catacaos.sql` en el **SQL Editor**. También puedes usar `npm run reset-db` desde `backend/`, que necesita `DATABASE_URL` en `backend/.env`.
 
-La migración `0040_catacaos_resiliente.sql` crea:
-- la zona Catacaos con su contorno;
-- las categorías de reporte;
-- el escalamiento por prioridad;
-- las alertas SENAMHI;
-- los albergues.
+Ese archivo crea en un solo paso:
+- la zona Catacaos con su contorno y sus centros poblados;
+- los reportes por categoría y su escalamiento por prioridad;
+- las alertas SENAMHI, los albergues y los recursos críticos;
+- los avisos en tiempo real y la sincronización offline.
 
-> Opcional, para una demostración: ejecuta `supabase/manual/0040/demo_reportes_catacaos.sql`, que carga reportes de ejemplo en el mapa de calor. Vencen solos a las 6 horas.
+> Opcional, para una demostración: ejecuta `supabase/seeds/demo_reportes_catacaos.sql`, que carga reportes de ejemplo en el mapa de calor. Vencen solos a las 6 horas. Con `npm run seed`, desde `backend/`, se crean las cuentas de demo (vecino, comité y administrador); sus contraseñas se toman de `backend/.env`.
 
 ### 7.2 Backend
 ```bash

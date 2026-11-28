@@ -1,9 +1,8 @@
-import { CASTILLA_OUTLINE } from './castillaOutline';
 import { CATACAOS_OUTLINE } from './catacaosOutline';
 
 // Distritos atendidos (mismos contornos que public.zones.boundary y src/utils/geo.ts del front).
-// Para sumar un distrito, agrega su contorno aquí y su fila en public.zones (migración 0040).
-const SERVICE_AREAS: [number, number][][] = [CATACAOS_OUTLINE, CASTILLA_OUTLINE];
+// Para sumar un distrito, agrega su contorno aquí y su fila en public.zones (supabase/migrations/0001).
+const SERVICE_AREAS: [number, number][][] = [CATACAOS_OUTLINE];
 
 // Ray casting: cuenta cuántas aristas cruza un rayo horizontal desde el punto.
 function pointInPolygon(coords: { lat: number; lng: number }, polygon: [number, number][]): boolean {

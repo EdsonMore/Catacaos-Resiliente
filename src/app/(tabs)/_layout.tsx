@@ -1,10 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, usePathname } from 'expo-router';
-import { AgregarOficioModal } from '@/components/AgregarOficioModal';
-import { ChatFab } from '@/components/ChatFab';
 import { EmergencyFab } from '@/components/EmergencyFab';
-import { useFavorRealtime } from '@/hooks/useFavorRealtime';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEmergencyState } from '@/hooks/useData';
@@ -26,13 +23,10 @@ export default function TabsLayout() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const { data: emergency } = useEmergencyState();
-  useFavorRealtime();
   const pathname = usePathname();
   const enPerfil = pathname.endsWith('/perfil');
   const enMapa = pathname.endsWith('/mapa');
   const enInicio = pathname.endsWith('/inicio');
-  // `n` cambia en cada apertura para que el formulario arranque limpio.
-  const [oficioModal, setOficioModal] = useState({ abierto: false, n: 0 });
 
   const bottomPadding = Math.max(insets.bottom, 12);
   const totalBarHeight = 60 + bottomPadding;
@@ -67,20 +61,6 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen
-          name="oficios"
-          options={{
-            title: 'Oficios',
-            tabBarIcon: ({ focused }) => <TabIcon focused={focused} on="construct" off="construct-outline" />,
-          }}
-        />
-        <Tabs.Screen
-          name="favores"
-          options={{
-            title: 'Ayudas',
-            tabBarIcon: ({ focused }) => <TabIcon focused={focused} on="heart" off="heart-outline" />,
-          }}
-        />
-        <Tabs.Screen
           name="mapa"
           options={{
             title: 'Mapa',
@@ -96,19 +76,8 @@ export default function TabsLayout() {
         />
       </Tabs>
       {enPerfil || enMapa ? null : (
-        <>
-          <EmergencyFab top={enInicio ? insets.top + 16 : insets.top + 8} />
-          <ChatFab
-            bottomOffset={totalBarHeight + 12}
-            onAgregarOficio={() => setOficioModal((s) => ({ abierto: true, n: s.n + 1 }))}
-          />
-        </>
+        <EmergencyFab top={enInicio ? insets.top + 16 : insets.top + 8} />
       )}
-      <AgregarOficioModal
-        key={oficioModal.n}
-        visible={oficioModal.abierto}
-        onClose={() => setOficioModal((s) => ({ ...s, abierto: false }))}
-      />
     </View>
   );
 }

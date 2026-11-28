@@ -1,4 +1,3 @@
-import { CASTILLA_OUTLINE } from './castillaOutline';
 import { CATACAOS_OUTLINE } from './catacaosOutline';
 
 export type Coords = { lat: number; lng: number };
@@ -11,11 +10,10 @@ export function roundForReport(c: Coords): Coords {
 export type ServiceArea = { key: string; name: string; center: Coords; outline: [number, number][] };
 
 // Distritos atendidos. El primero es el principal (Catacaos): centra los mapas y es la zona por defecto.
-// Para sumar un distrito (Piura, Veintiséis de Octubre...) agrega aquí su contorno y en la base una
-// fila en public.zones con el mismo contorno en `boundary` (ver migración 0040).
+// Para sumar un distrito (Piura, Castilla, Veintiséis de Octubre...) agrega aquí su contorno y en la base
+// una fila en public.zones con el mismo contorno en `boundary` (ver supabase/migrations/0001).
 export const SERVICE_AREAS: ServiceArea[] = [
   { key: 'catacaos', name: 'Catacaos', center: { lat: -5.26548, lng: -80.67608 }, outline: CATACAOS_OUTLINE },
-  { key: 'castilla', name: 'Castilla', center: { lat: -5.1116108, lng: -80.5354521 }, outline: CASTILLA_OUTLINE },
 ];
 
 export const PRIMARY_AREA = SERVICE_AREAS[0];
@@ -59,15 +57,3 @@ export function distanceMetersBetween(a: Coords, b: Coords): number {
   return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(h))));
 }
 
-// Formato minimalista hiperlocal: "A 240 m · 3 min a pie"
-export function formatDistanceAndWalk(meters: number | null | undefined): string | null {
-  if (meters == null || Number.isNaN(meters)) return null;
-  const clamped = Math.max(40, Math.round(meters / 10) * 10);
-  const walkMinutes = Math.max(1, Math.round(clamped / 75)); // ~4.5 km/h paso vecinal
-  const distLabel =
-    clamped < 1000 ? `A ${clamped} m` : `A ${(clamped / 1000).toFixed(1)} km`;
-  if (walkMinutes <= 25) {
-    return `${distLabel} · ${walkMinutes} min a pie`;
-  }
-  return distLabel;
-}

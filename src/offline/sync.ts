@@ -63,7 +63,6 @@ export async function flushOutbox(): Promise<number> {
       }
     }
 
-    queryClient.invalidateQueries({ queryKey: ['favors'] });
     queryClient.invalidateQueries({ queryKey: ['reports'] });
     queryClient.invalidateQueries({ queryKey: ['outboxPending'] });
     return syncedCount;

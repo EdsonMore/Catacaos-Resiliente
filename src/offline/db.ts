@@ -4,6 +4,7 @@ let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export function getDb() {
   if (!dbPromise) {
+    // Nombre heredado a propósito: renombrarlo dejaría huérfanos los reportes pendientes ya guardados.
     dbPromise = SQLite.openDatabaseAsync('barrio.db').then(async (db) => {
       await db.execAsync(`
         CREATE TABLE IF NOT EXISTS outbox (

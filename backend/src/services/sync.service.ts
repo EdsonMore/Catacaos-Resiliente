@@ -1,18 +1,13 @@
 import { SupabaseClient } from '@supabase/supabase-js';
-import type { Database, Tables } from '../types/database.types';
-import { AppError, dbError } from '../middlewares/errorHandler';
+import type { Database } from '../types/database.types';
+import { AppError } from '../middlewares/errorHandler';
 import {
-  createFavorSchema,
-  type CreateFavorDTO,
   createEmergencyReportSchema,
   type CreateEmergencyReportDTO,
-  createVouchSchema,
   type SyncOperationDTO,
 } from '../utils/validators';
 import { logger } from '../utils/logger';
 import { emergencyService } from './emergency.service';
-import { favorService } from './favor.service';
-import { assertProfileInUserZone } from './zoneAccess';
 
 export interface SyncProcessResult {
   client_id: string;
@@ -138,31 +133,12 @@ export class SyncService {
 
         try {
           switch (item.operation) {
-            case 'create_favor': {
-              executionResult = await this.executeCreateFavor(
-                supabase,
-                userId,
-                parseSyncPayload(createFavorSchema, {
-                  ...item.payload,
-                  client_id: item.client_id,
-                })
-              );
-              break;
-            }
             case 'create_vulnerability_report':
             case 'create_report': {
               executionResult = await this.executeCreateVulnerabilityReport(
                 supabase,
                 userId,
                 parseSyncPayload(createEmergencyReportSchema, item.payload)
-              );
-              break;
-            }
-            case 'create_vouch': {
-              executionResult = await this.executeCreateVouch(
-                supabase,
-                userId,
-                parseSyncPayload(createVouchSchema, item.payload)
               );
               break;
             }
@@ -227,19 +203,6 @@ export class SyncService {
   }
 
   /**
-   * Inserción real para 'create_favor'
-   */
-  private async executeCreateFavor(
-    supabase: SupabaseClient<Database>,
-    userId: string,
-    payload: CreateFavorDTO
-  ): Promise<Tables<'favors'>> {
-    // Mismo camino que POST /favors: valida titulo, duplicados y limite, resuelve la zona desde la base
-    // y es idempotente por client_id. Antes esta ruta insertaba por su cuenta y se saltaba esas reglas.
-    return favorService.createFavor(supabase, userId, payload);
-  }
-
-  /**
    * Inserción real para reportes: mismo camino que POST /emergency/reports (zona, redondeo a ~110 m,
    * categoría, límite por hora y hora real de captura). La idempotencia ya la resolvió sync_operations.
    */
@@ -249,56 +212,6 @@ export class SyncService {
     payload: CreateEmergencyReportDTO
   ): Promise<Record<string, unknown>> {
     return emergencyService.createReport(supabase, userId, payload);
-  }
-
-  /**
-   * Inserción real para visto bueno (vouch)
-   */
-  private async executeCreateVouch(
-    supabase: SupabaseClient<Database>,
-    userId: string,
-    payload: any
-  ): Promise<Tables<'vouches'>> {
-    if (!payload.profile_id) {
-      throw new AppError('profile_id es requerido para registrar visto bueno', 400);
-    }
-
-    const { data: existing } = await supabase
-      .from('vouches')
-      .select('*')
-      .eq('voucher_user_id', userId)
-      .eq('profile_id', payload.profile_id)
-      .maybeSingle();
-
-    if (existing) {
-      return existing;
-    }
-
-    await assertProfileInUserZone(supabase, userId, payload.profile_id);
-
-    const { data, error } = await supabase
-      .from('vouches')
-      .insert({
-        voucher_user_id: userId,
-        profile_id: payload.profile_id,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      if (error.code === '23505') {
-        const { data: dup } = await supabase
-          .from('vouches')
-          .select('*')
-          .eq('voucher_user_id', userId)
-          .eq('profile_id', payload.profile_id)
-          .single();
-        if (dup) return dup;
-      }
-      throw dbError('Error al insertar visto bueno en sincronización', error);
-    }
-
-    return data;
   }
 }
 

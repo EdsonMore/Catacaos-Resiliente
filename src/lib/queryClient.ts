@@ -11,8 +11,8 @@ export const queryClient = new QueryClient({
 });
 
 // React Native no avisa solo a TanStack Query: sin esto el polling sigue con la app en segundo plano.
-// onlineManager queda sin conectar a propósito: pausaría las consultas sin red, y useFavors las
-// necesita para mostrar los favores pendientes de SQLite.
+// onlineManager queda sin conectar a propósito: pausaría las consultas sin red, y alertas y albergues
+// necesitan correr para devolver su copia guardada (src/offline/cache.ts).
 if (Platform.OS !== 'web') {
   AppState.addEventListener('change', (status) => {
     focusManager.setFocused(status === 'active');

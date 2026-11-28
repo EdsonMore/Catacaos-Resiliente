@@ -49,13 +49,13 @@ export function createApp(): Application {
 
   // 3. Documentación OpenAPI / Swagger
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
-    customSiteTitle: 'Barrio API Docs',
+    customSiteTitle: 'Catacaos-Resiliente API',
     customCss: '.swagger-ui .topbar { display: none }',
   }));
 
   // 4. Rutas de la API (soportando /api y /api/v1)
-  // Límites por IP. El tope general es alto porque el chat consulta cada 4 s; las escrituras
-// (publicar, responder, reportar) tienen un tope propio más bajo.
+  // Límites por IP. El tope general es alto porque el panel municipal y las alertas se consultan seguido; las escrituras
+// (reportar, acudir, publicar alertas) tienen un tope propio más bajo.
 const limitMessage = { success: false, error: 'Demasiadas peticiones. Intenta de nuevo en unos minutos.', code: 429 };
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -80,7 +80,7 @@ app.use('/api/v1', apiRouter);
   // Ruta raíz de verificación básica
   app.get('/', (_req: Request, res: Response) => {
     res.json({
-      name: 'Barrio Backend API',
+      name: 'Catacaos-Resiliente API',
       version: '1.0.0',
       status: 'online',
       documentation: '/api/docs',

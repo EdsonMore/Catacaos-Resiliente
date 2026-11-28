@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { saveMyLocation } from '@/api/endpoints';
+import { listZones, saveMyLocation } from '@/api/endpoints';
 import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/store/app-store';
 import { isWithinServiceArea } from '@/utils/geo';
-import { FRESH_SLOW_MS } from './shared';
-import { profilesQuery } from './oficios';
+import { CATALOG, FRESH_SLOW_MS } from './shared';
+import { listPending } from '@/offline/outbox';
 
 export interface SavedUserLocation {
   lat: number;
@@ -58,7 +58,6 @@ export async function reverseGeocodeCoords(c: { lat: number; lng: number }): Pro
 }
 
 export function useMySavedLocation() {
-  const qc = useQueryClient();
   const userId = useAppStore((s) => s.userId);
   const zoneId = useAppStore((s) => s.zoneId);
 
@@ -74,23 +73,9 @@ export function useMySavedLocation() {
         | { location_lat?: number; location_lng?: number; location_address?: string }
         | undefined;
 
-      let lat = typeof meta?.location_lat === 'number' ? meta.location_lat : null;
-      let lng = typeof meta?.location_lng === 'number' ? meta.location_lng : null;
+      const lat = typeof meta?.location_lat === 'number' ? meta.location_lat : null;
+      const lng = typeof meta?.location_lng === 'number' ? meta.location_lng : null;
       let address = typeof meta?.location_address === 'string' ? meta.location_address.trim() : '';
-
-      // 2. Respaldo desde professional_profiles si aún no estaba en metadata
-      if ((lat === null || lng === null) && zoneId) {
-        try {
-          const profiles = await qc.fetchQuery(profilesQuery(zoneId));
-          const mineWithLoc = profiles.find((p) => p.userId === userId && p.location);
-          if (mineWithLoc?.location) {
-            lat = mineWithLoc.location.lat;
-            lng = mineWithLoc.location.lng;
-          }
-        } catch {
-          // Ignorar error de red
-        }
-      }
 
       if (lat === null || lng === null) return null;
 
@@ -114,7 +99,7 @@ export function useSaveMyLocation() {
       if (!isWithinServiceArea(input)) throw new Error('Tu ubicación debe estar dentro de Catacaos (o de otro distrito atendido).');
       const cleanAddress = input.address.trim() || (await reverseGeocodeCoords(input));
 
-      // El backend valida el punto, guarda la ubicación en la cuenta y en tus oficios.
+      // El backend valida el punto, lo guarda en la cuenta y, si cae en otro distrito, cambia la zona.
       const saved = await saveMyLocation({ lat: input.lat, lng: input.lng, address: cleanAddress });
       return { lat: saved.lat, lng: saved.lng, address: saved.address };
     },
@@ -129,9 +114,23 @@ export function useSaveMyLocation() {
       }
       qc.setQueryData(['mySavedLocation', userId, zoneId], saved);
       qc.invalidateQueries({ queryKey: ['mySavedLocation'] });
-      qc.invalidateQueries({ queryKey: ['profiles'] });
-      qc.invalidateQueries({ queryKey: ['favores'] });
       qc.invalidateQueries({ queryKey: ['zones'] });
     },
+  });
+}
+
+export function useZones() {
+  return useQuery({ queryKey: ['zones'], queryFn: listZones, ...CATALOG });
+}
+
+// Reportes guardados sin señal que esperan envío (lectura local de SQLite).
+export function useOutboxPending() {
+  const userId = useAppStore((s) => s.userId);
+  const isOnline = useAppStore((s) => s.isOnline);
+  return useQuery({
+    queryKey: ['outboxPending', userId, isOnline],
+    staleTime: 0,
+    enabled: Boolean(userId),
+    queryFn: () => listPending(),
   });
 }

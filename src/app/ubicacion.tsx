@@ -232,7 +232,7 @@ export default function Ubicacion() {
               {direccion.trim() || 'Punto marcado en el mapa'}
             </Text>
             <Text style={[styles.subModal, { color: p.muted }]}>
-              Posición aproximada para el barrio: {approx.lat}, {approx.lng}
+              Posición aproximada: {approx.lat}, {approx.lng}
             </Text>
             <AppButton label="Volver a mi perfil" icon="person-outline" onPress={irAlPerfil} />
       </AppModal>

@@ -65,7 +65,7 @@ export const MapPicker = forwardRef<MapPickerHandle, Props>(function MapPicker(
       }
       return null;
     })();
-    if (parsed && parsed.source === 'barrio-map' && typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+    if (parsed && parsed.source === 'crisis-map' && typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
       onChangeRef.current({ lat: parsed.lat, lng: parsed.lng }, parsed.zoneId);
     }
   }, []);

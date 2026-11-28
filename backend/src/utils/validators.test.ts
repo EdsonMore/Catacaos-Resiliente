@@ -1,29 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFavorSchema, MAX_SYNC_OPERATIONS, syncBatchSchema } from './validators';
+import { createEmergencyReportSchema, MAX_SYNC_OPERATIONS, syncBatchSchema } from './validators';
 
-const CLIENT_ID = 'c0a80101-1234-4567-89ab-01a1b442bf73';
-const base = { client_id: CLIENT_ID, type: 'herramienta', title: 'Necesito un taladro' };
+const base = { description: 'Calle inundada frente al colegio' };
 
-test('un favor sin intent ni urgency queda como pedido normal', () => {
-  const dto = createFavorSchema.parse(base);
-  assert.equal(dto.intent, 'pedir');
-  assert.equal(dto.urgency, 'normal');
+test('un reporte sin categoría es válido (la base lo guarda como "otro")', () => {
+  assert.equal(createEmergencyReportSchema.safeParse(base).success, true);
 });
 
-test('intent solo acepta pedir u ofrecer', () => {
-  assert.equal(createFavorSchema.parse({ ...base, intent: 'ofrecer' }).intent, 'ofrecer');
-  assert.equal(createFavorSchema.safeParse({ ...base, intent: 'regalar' }).success, false);
+test('solo se aceptan categorías y niveles de agua conocidos', () => {
+  assert.equal(createEmergencyReportSchema.safeParse({ ...base, category: 'persona_atrapada' }).success, true);
+  assert.equal(createEmergencyReportSchema.safeParse({ ...base, category: 'huaico' }).success, false);
+  assert.equal(createEmergencyReportSchema.safeParse({ ...base, water_level: 'cintura' }).success, true);
+  assert.equal(createEmergencyReportSchema.safeParse({ ...base, water_level: 'tobillo' }).success, false);
 });
 
-test('la descripcion de un favor tiene tope de 1000 caracteres', () => {
-  assert.equal(createFavorSchema.safeParse({ ...base, description: 'a'.repeat(1000) }).success, true);
-  assert.equal(createFavorSchema.safeParse({ ...base, description: 'a'.repeat(1001) }).success, false);
+test('reported_at debe ser una fecha ISO con zona horaria', () => {
+  assert.equal(createEmergencyReportSchema.safeParse({ ...base, reported_at: '2026-11-28T10:00:00-05:00' }).success, true);
+  assert.equal(createEmergencyReportSchema.safeParse({ ...base, reported_at: 'ayer' }).success, false);
 });
 
 const operation = (n: number) => ({
   client_id: `c0a80101-1234-4567-89ab-01a1b442bf${String(n).padStart(2, '0')}`,
-  operation: 'create_favor',
+  operation: 'create_vulnerability_report',
   payload: {},
 });
 

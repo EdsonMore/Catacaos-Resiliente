@@ -4,7 +4,7 @@ import { getDb } from './db';
 
 export const MAX_ATTEMPTS = 5;
 
-export type OutboxOperation = 'create_favor' | 'create_vulnerability_report';
+export type OutboxOperation = 'create_vulnerability_report';
 
 export type OutboxItem = {
   clientId: string;
@@ -24,6 +24,7 @@ type OutboxRow = {
   user_id?: string;
 };
 
+// Clave heredada a propósito (igual que barrio.db en db.ts): no perder la cola de quien ya usa la app.
 const WEB_STORAGE_KEY = 'barrio_outbox_v1';
 let memoryFallbackRows: OutboxRow[] = [];
 

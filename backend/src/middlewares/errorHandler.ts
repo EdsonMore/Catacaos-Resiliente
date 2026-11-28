@@ -21,7 +21,7 @@ export class AppError extends Error {
 
 /**
  * Convierte un error de Supabase/Postgres en un AppError seguro para el cliente.
- * Los RAISE EXCEPTION propios de la base (SQLSTATE P0001, p. ej. validar_favor) ya traen un mensaje
+ * Los RAISE EXCEPTION propios de la base (SQLSTATE P0001, p. ej. fn_limitar_reportes) ya traen un mensaje
  * pensado para el vecino y se dejan pasar. Cualquier otro error se registra en el servidor y el
  * cliente solo recibe el texto genérico, sin nombres de tablas ni columnas.
  */

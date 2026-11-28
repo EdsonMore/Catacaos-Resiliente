@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type ElementRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { Coords } from '@/utils/geo';
-import { buildBarrioMapHtml, type BarrioPoint } from './mapHtml';
+import { buildCrisisMapHtml, type CrisisPoint } from './mapHtml';
 
 type Props = {
   center: Coords;
-  points: BarrioPoint[];
+  points: CrisisPoint[];
   selectedId?: string | null;
   userLocation?: Coords | null;
   userFocusTrigger?: number;
@@ -16,8 +16,8 @@ type Props = {
   height?: number;
 };
 
-// Mapa de barrio para celular. Los puntos se actualizan sin recargar el mapa.
-export function BarrioMap({
+// Mapa de crisis para celular. Los puntos se actualizan sin recargar el mapa.
+export function CrisisMap({
   center,
   points,
   selectedId = null,
@@ -29,7 +29,7 @@ export function BarrioMap({
   height,
 }: Props) {
   const webRef = useRef<ElementRef<typeof WebView>>(null);
-  const [html] = useState(() => buildBarrioMapHtml(center, points));
+  const [html] = useState(() => buildCrisisMapHtml(center, points));
   const [ready, setReady] = useState(false);
   const payload = JSON.stringify(points);
 
@@ -83,7 +83,7 @@ export function BarrioMap({
       <WebView
         ref={webRef}
         originWhitelist={['*']}
-        source={{ html, baseUrl: 'https://barrio.app' }}
+        source={{ html, baseUrl: 'https://catacaos-resiliente.app' }}
         onLoadEnd={() => setReady(true)}
         onMessage={(event) => {
           try {
@@ -93,7 +93,7 @@ export function BarrioMap({
               id?: string;
               same?: boolean;
             };
-            if (data.source !== 'barrio-map') return;
+            if (data.source !== 'crisis-map') return;
             if (data.type === 'ready') setReady(true);
             else if (data.type === 'point' && data.id) onPointPress?.(data.id, data.same);
             else if (data.type === 'clear') onMapClear?.();

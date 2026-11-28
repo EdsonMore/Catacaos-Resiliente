@@ -44,31 +44,3 @@ export async function resolveUserZone(
 
   return zoneId;
 }
-
-/**
- * Exige que un perfil profesional pertenezca a la zona del usuario.
- */
-export async function assertProfileInUserZone(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-  profileId: string
-): Promise<void> {
-  const userZoneId = await resolveUserZone(supabase, userId);
-
-  const { data: profile, error } = await supabase
-    .from('professional_profiles')
-    .select('zone_id')
-    .eq('id', profileId)
-    .maybeSingle();
-
-  if (error || !profile) {
-    throw new AppError('Perfil profesional objetivo no encontrado', 404);
-  }
-
-  if (profile.zone_id !== userZoneId) {
-    throw new AppError(
-      'Acceso denegado: solo los vecinos de la misma zona del perfil pueden otorgar un visto bueno',
-      403
-    );
-  }
-}

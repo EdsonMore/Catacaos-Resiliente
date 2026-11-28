@@ -11,52 +11,54 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Wordmark } from '@/components/Wordmark';
+import type { IconName } from '@/i18n/icons';
 import { useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, shadow, spacing } from '@/theme';
 
-const logoBarrio = require('../../assets/brand/logo-barrio.png');
-const imgOficios = require('../../assets/Welcome/work_welcome_1.png');
-const imgFavores = require('../../assets/Welcome/work_welcome_2.png');
 const imgEmergencia = require('../../assets/Welcome/work_welcome_3.jpg');
 
 interface SlideItem {
   id: string;
   tag: string;
-  image: any;
+  // Ilustración o, si no hay, un ícono grande.
+  image?: number;
+  icon?: IconName;
   title: string;
   subtitle: string;
-  bgColor: string;      // Color exacto del fondo de la imagen
-  accentColor: string;  // Color del tag y dot activo
+  bgColor: string; // Color del fondo de la lámina
+  accentColor: string; // Color del tag y del punto activo
 }
 
 const SLIDES: SlideItem[] = [
   {
-    id: 'oficios',
-    tag: 'Servicios de proximidad',
-    image: imgOficios,
-    title: 'Oficios de confianza en tu barrio',
-    subtitle: 'Encuentra gasfiteros, electricistas y técnicos recomendados y avalados directamente por tus propios vecinos.',
-    bgColor: '#FFFFFF', // Blanco puro igual al fondo de la imagen 1
-    accentColor: colors.naranja,
+    id: 'reportar',
+    tag: 'Reporta en un toque',
+    icon: 'alert-circle',
+    title: 'Avisa lo que pasa en tu calle',
+    subtitle: 'Calle inundada, casa en riesgo, desagüe colapsado o una persona atrapada: lo más grave se atiende primero.',
+    bgColor: colors.rojoSuave,
+    accentColor: colors.rojo,
   },
   {
-    id: 'favores',
-    tag: 'Economía solidaria',
-    image: imgFavores,
-    title: 'Apoyo mutuo sin dinero',
-    subtitle: 'Préstamo de herramientas, ayuda temporal, donación de materiales y una red solidaria donde todos suman.',
-    bgColor: colors.naranjaClaro, // Fondo cálido (la imagen 2 es PNG transparente, se adapta perfecto)
-    accentColor: colors.naranja,
+    id: 'albergues',
+    tag: 'Puntos seguros',
+    icon: 'home',
+    title: 'Llega al albergue más cercano',
+    subtitle: 'Mira los cupos libres, la distancia y el camino a pie hasta el punto seguro habilitado por la municipalidad.',
+    bgColor: colors.azulSuave,
+    accentColor: colors.azul,
   },
   {
-    id: 'emergencia',
-    tag: 'Red comunitaria',
+    id: 'sin-senal',
+    tag: 'Funciona sin señal',
     image: imgEmergencia,
-    title: 'Coordinación en emergencias',
-    subtitle: 'Geolocalización de ayuda crítica, víveres y soporte ante contingencias, disponible tanto online como offline.',
-    bgColor: '#8BCCC4', // Color exacto del fondo de la imagen 3
+    title: 'Aunque se caigan las antenas',
+    subtitle: 'Tus reportes se guardan en el celular y se envían solos al volver la conexión. Las alertas del SENAMHI te llegan en un banner.',
+    bgColor: '#8BCCC4',
     accentColor: colors.azul,
   },
 ];
@@ -155,7 +157,7 @@ export default function Welcome() {
         {/* Cabecera */}
         <SafeAreaView edges={['top']} style={styles.topSafeArea}>
           <View style={styles.header}>
-            <Image source={logoBarrio} style={styles.logo} resizeMode="contain" />
+            <Wordmark size={20} />
             <Pressable accessibilityRole="button" onPress={handleSkip} hitSlop={16} style={styles.skipBtn}>
               <Text style={styles.skipText}>{isLoggedIn ? 'Cerrar' : 'Saltar'}</Text>
             </Pressable>
@@ -186,11 +188,11 @@ export default function Welcome() {
               >
                 {/* Ilustración */}
                 <View style={[styles.imageContainer, { height: imageHeight }]}>
-                  <Image
-                    source={item.image}
-                    style={styles.image}
-                    resizeMode="contain"
-                  />
+                  {item.image ? (
+                    <Image source={item.image} style={styles.image} resizeMode="contain" />
+                  ) : (
+                    <Ionicons name={item.icon ?? 'rainy'} size={Math.min(imageHeight * 0.55, 180)} color={item.accentColor} />
+                  )}
                 </View>
 
                 {/* Contenido Textual */}

@@ -1,4 +1,4 @@
-// Paleta "Barrio cálido": azul marino y naranja del logo sobre neutros cálidos.
+// Paleta de Catacaos Resiliente: azul marino institucional, rojo de alerta y neutros cálidos.
 // Azul marino = marca y títulos. Naranja = la única acción principal. Verde = validado. Rojo = solo emergencia.
 export const colors = {
   azul: '#132E66',

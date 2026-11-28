@@ -1,7 +1,7 @@
 {
-  "name": "barrio-backend",
+  "name": "catacaos-resiliente-backend",
   "version": "1.0.0",
-  "description": "Backend API para la plataforma vecinal Barrio, construida con Express, TypeScript y Supabase",
+  "description": "API de Catacaos-Resiliente: gestión comunitaria de emergencias por lluvias e inundaciones (Express, TypeScript y Supabase)",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -9,18 +9,19 @@
     "start": "node dist/server.js",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/services/favor.service.test.ts src/services/conversation.service.test.ts src/services/ai.service.test.ts src/utils/authCache.test.ts src/utils/serviceArea.test.ts src/utils/validators.test.ts src/services/zoneAccess.test.ts src/services/emergency.responders.test.ts src/middlewares/errorHandler.test.ts",
+    "test": "tsx --test \"src/**/*.test.ts\"",
     "seed": "tsx scripts/seed-auth.ts",
     "reset-db": "tsx scripts/reset-db.ts"
   },
   "keywords": [
-    "barrio",
+    "catacaos",
+    "resiliencia",
     "express",
     "typescript",
     "supabase",
     "clean-architecture"
   ],
-  "author": "Barrio Engineering Team",
+  "author": "Equipo Catacaos-Resiliente",
   "license": "ISC",
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

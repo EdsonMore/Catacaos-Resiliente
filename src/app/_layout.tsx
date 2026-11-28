@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Image, LogBox, View } from 'react-native';
+import { LogBox, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { NotificationHost } from '@/components/NotificationHost';
+import { Wordmark } from '@/components/Wordmark';
 import { cargarUrlBackend } from '@/api/client';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -29,7 +30,7 @@ import { colors, fonts } from '@/theme';
 LogBox.ignoreLogs(['[API_CLIENT]']);
 
 // Publica la sesión con la mejor zona que ya se conoce, sin esperar a la red. Así cualquier ruta
-// abierta directamente (recargar /mapa, /oficios...) encuentra token y zona desde el primer render.
+// abierta directamente (recargar /mapa, /emergencia...) encuentra token y zona desde el primer render.
 function publicarSesion(session: Session): string {
   const zoneId = session.user.user_metadata?.zone_id || useAppStore.getState().zoneId || '';
   useAppStore.getState().setSession({
@@ -42,10 +43,9 @@ function publicarSesion(session: Session): string {
   return zoneId;
 }
 
-// La metadata de Auth (session.user.user_metadata.zone_id) es solo la zona que el vecino eligió
-// al registrarse y nunca se actualiza después (ej. tras la migración 0024 que unificó todo bajo
-// Castilla). public.users.zone_id es la fuente real: la misma que usa el backend para autorizar
-// cada petición, así que se relee desde ahí y corrige lo publicado si no coincide.
+// La metadata de Auth (session.user.user_metadata.zone_id) es solo la zona elegida al registrarse y
+// no se actualiza después. public.users.zone_id es la fuente real (la misma que usa el backend para
+// autorizar), así que se relee desde ahí y se corrige lo publicado si no coincide.
 async function refinarZona(session: Session, zonaPublicada: string) {
   let zoneId = zonaPublicada;
   let userFullName = session.user.user_metadata?.full_name as string | undefined;
@@ -124,12 +124,7 @@ export default function RootLayout() {
   if (!fontsLoaded || !hydrated) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.fondo }}>
-        <Image
-          source={require('../../assets/brand/logo-barrio.png')}
-          style={{ width: 200, height: 70 }}
-          resizeMode="contain"
-          accessibilityLabel="Barrio"
-        />
+        <Wordmark />
       </View>
     );
   }
@@ -155,18 +150,13 @@ export default function RootLayout() {
         >
           <Stack.Screen name="welcome" options={{ headerShown: false }} />
           <Stack.Screen name="register" options={{ headerShown: true, title: 'Mi cuenta', headerBackTitle: 'Atrás' }} />
-          <Stack.Screen name="oficio/[id]" options={{ headerShown: true, title: 'Perfil profesional' }} />
-          <Stack.Screen name="favores/nuevo" options={{ presentation: 'card', headerShown: true, title: 'Publicar ayuda', headerBackTitle: 'Atrás' }} />
-          <Stack.Screen name="favores/[id]" options={{ headerShown: true, title: 'Detalle de la ayuda', headerBackTitle: 'Atrás' }} />
-          <Stack.Screen name="favores/mis-publicaciones" options={{ headerShown: true, title: 'Mis aportes', headerBackTitle: 'Atrás' }} />
-          <Stack.Screen name="chat/[id]" options={{ headerShown: true, title: 'Chat' }} />
           <Stack.Screen name="emergencia" options={{ headerShown: true, title: 'Emergencia Catacaos' }} />
+          <Stack.Screen name="recursos" options={{ headerShown: true, title: 'Recursos críticos', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="reportar" options={{ headerShown: true, title: 'Reportar emergencia' }} />
           <Stack.Screen name="albergues" options={{ headerShown: true, title: 'Albergues', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="panel" options={{ headerShown: true, title: 'Panel municipal', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="ubicacion" options={{ headerShown: true, title: 'Mi ubicación' }} />
-          <Stack.Screen name="avisos" options={{ headerShown: true, title: 'Avisos', headerBackTitle: 'Atras' }} />
-          <Stack.Screen name="chats" options={{ headerShown: true, title: 'Mis chats', headerBackTitle: 'Atras' }} />
+          <Stack.Screen name="avisos" options={{ headerShown: true, title: 'Avisos', headerBackTitle: 'Atrás' }} />
         </Stack>
         <NotificationHost />
       </SafeAreaProvider>

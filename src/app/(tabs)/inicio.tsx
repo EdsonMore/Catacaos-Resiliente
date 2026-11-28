@@ -1,20 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { AppButton } from '@/components/AppButton';
-import { EmptyState } from '@/components/EmptyState';
-import { FavorCard } from '@/components/FavorCard';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
-import { SkeletonFavores } from '@/components/SkeletonFavores';
 import { StatusBanner } from '@/components/StatusBanner';
+import { Wordmark } from '@/components/Wordmark';
 import { usePalette } from '@/hooks/usePalette';
-import { useFavors, useProfiles, useUnreadNotificationCount, useZones } from '@/hooks/useData';
+import { useReports, useShelters, useUnreadNotificationCount, useZones } from '@/hooks/useData';
 import type { IconName } from '@/i18n/icons';
+import { REPORT_CATEGORIES, reportCategoryIcon, reportCategoryLabel } from '@/i18n/labels';
 import { selectEmergencyActive, useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, shadow, spacing } from '@/theme';
-
-const iconApp = require('../../../assets/brand/icon-app.png');
+import { timeAgo } from '@/utils/time';
 
 type Tile = { title: string; desc: string; icon: IconName; onPress: () => void; tone?: 'normal' | 'alerta' };
 
@@ -22,6 +19,13 @@ const EMERGENCY_PHONES = [
   { label: 'Policía', phone: '105' },
   { label: 'Bomberos', phone: '116' },
   { label: 'SAMU', phone: '106' },
+];
+
+const TILES: Tile[] = [
+  { title: 'Reportar emergencia', desc: 'Inundación, casa en riesgo, persona atrapada', icon: 'alert-circle-outline', onPress: () => router.push('/reportar'), tone: 'alerta' },
+  { title: 'Albergues', desc: 'Puntos seguros más cercanos', icon: 'home-outline', onPress: () => router.push('/albergues') },
+  { title: 'Ayudar a un vecino', desc: 'Reportes activos de tu zona', icon: 'hand-left-outline', onPress: () => router.push('/emergencia') },
+  { title: 'Recursos críticos', desc: 'Pide u ofrece agua, medicinas, transporte', icon: 'water-outline', onPress: () => router.push('/recursos') },
 ];
 
 function llamar(phone: string) {
@@ -55,34 +59,26 @@ export default function Inicio() {
   const zoneId = useAppStore((s) => s.zoneId);
   const firstName = useAppStore((s) => s.userFullName)?.trim().split(' ')[0];
   const { data: zonas = [] } = useZones();
-  const { data: favors = [], isLoading, isError, refetch } = useFavors();
-  const { data: profiles = [] } = useProfiles();
-  const zona = zonas.find((z) => z.id === zoneId)?.name;
+  const { data: reportes = [] } = useReports();
+  const { data: albergues = [] } = useShelters();
   const { data: unread } = useUnreadNotificationCount();
+  const zona = zonas.find((z) => z.id === zoneId)?.name;
 
-  const totalFavoresActivos = favors.length;
-  const totalOficiosValidados = profiles.filter((pr) => pr.validatedCount >= 2).length || profiles.length;
-  const totalPuntosBarrio = totalFavoresActivos + profiles.length;
-
-  const tiles: Tile[] = emergency
-    ? [
-        { title: 'Reportar emergencia', desc: 'Inundación, casa en riesgo, persona atrapada', icon: 'alert-circle-outline', onPress: () => router.push('/reportar'), tone: 'alerta' },
-        { title: 'Albergues', desc: 'Puntos seguros más cercanos', icon: 'home-outline', onPress: () => router.push('/albergues') },
-        { title: 'Reportes y servicios', desc: 'Ayuda a un vecino, llama al 116', icon: 'medkit-outline', onPress: () => router.push('/emergencia') },
-        { title: 'Ofrecer ayuda', desc: 'Agua, transporte, refugio', icon: 'heart-outline', onPress: () => router.push('/favores/nuevo?modo=ofrecer') },
-      ]
-    : [
-        { title: 'Buscar un oficio', desc: 'Gasfiteros, electricistas y más', icon: 'search-outline', onPress: () => router.push('/(tabs)/oficios') },
-        { title: 'Pedir ayuda', desc: 'Herramientas, tiempo o traslado', icon: 'hand-left-outline', onPress: () => router.push('/favores/nuevo?modo=pedir') },
-        { title: 'Ofrecer ayuda', desc: 'Comparte lo que sabes o tienes', icon: 'heart-outline', onPress: () => router.push('/favores/nuevo?modo=ofrecer') },
-        { title: 'Emergencia', desc: 'Servicios y reportes', icon: 'alert-circle-outline', onPress: () => router.push('/emergencia'), tone: 'alerta' },
-      ];
+  const sinAtender = reportes.filter((r) => r.responders.length === 0).length;
+  const alberguesAbiertos = albergues.filter((a) => a.status === 'abierto').length;
+  const urgentes = [...reportes]
+    .sort(
+      (a, b) =>
+        REPORT_CATEGORIES.indexOf(a.category) - REPORT_CATEGORIES.indexOf(b.category) ||
+        b.reportedAt.localeCompare(a.reportedAt),
+    )
+    .slice(0, 3);
 
   return (
     <Screen>
       <View style={[styles.header, { marginRight: 60 }]}>
-        <Image source={iconApp} style={styles.logo} accessibilityLabel="Barrio" />
         <View style={{ flex: 1 }}>
+          <Wordmark size={22} />
           <Text style={[styles.hola, { color: p.text }]}>Hola, {firstName || 'vecino'}</Text>
           {zona ? (
             <View style={styles.zonaRow}>
@@ -108,113 +104,74 @@ export default function Inicio() {
 
       <StatusBanner variant="offline" visible={offline} />
 
-      {emergency ? (
-        <View style={[styles.hero, { backgroundColor: colors.rojo }]}>
-          <View style={[styles.heroBlob, { backgroundColor: 'rgba(255,255,255,0.12)' }]} />
-          <Text style={[styles.heroKicker, { color: '#FFE3DC' }]}>Modo Catacaos · emergencia activa</Text>
-          <Text style={styles.heroTitle}>{emergencyReason || 'Tu zona necesita apoyo'}</Text>
-          <Text style={styles.heroText}>Si es urgente, llama directo a las líneas de emergencia:</Text>
-          <View style={styles.callRow}>
-            {EMERGENCY_PHONES.map((e) => (
-              <Pressable
-                key={e.phone}
-                accessibilityRole="button"
-                accessibilityLabel={`Llamar a ${e.label}, ${e.phone}`}
-                onPress={() => llamar(e.phone)}
-                style={({ pressed }) => [styles.callPill, pressed && { opacity: 0.85 }]}
-              >
-                <Ionicons name="call" size={16} color={colors.rojo} />
-                <Text style={styles.callText}>{e.phone}</Text>
-                <Text style={styles.callLabel}>{e.label}</Text>
-              </Pressable>
-            ))}
-          </View>
+      <View style={[styles.hero, { backgroundColor: emergency ? colors.rojo : colors.azul }]}>
+        <View style={styles.heroBlob} />
+        <Text style={styles.heroKicker}>{emergency ? 'Modo Catacaos · emergencia activa' : 'Temporada de lluvias'}</Text>
+        <Text style={styles.heroTitle}>
+          {emergency ? emergencyReason || 'Tu zona necesita apoyo' : 'Prepárate: ubica tu albergue y ten tu mochila lista'}
+        </Text>
+        <Text style={styles.heroText}>Si es urgente, llama directo a las líneas de emergencia:</Text>
+        <View style={styles.callRow}>
+          {EMERGENCY_PHONES.map((e) => (
+            <Pressable
+              key={e.phone}
+              accessibilityRole="button"
+              accessibilityLabel={`Llamar a ${e.label}, ${e.phone}`}
+              onPress={() => llamar(e.phone)}
+              style={({ pressed }) => [styles.callPill, pressed && { opacity: 0.85 }]}
+            >
+              <Ionicons name="call" size={16} color={colors.rojo} />
+              <Text style={styles.callText}>{e.phone}</Text>
+              <Text style={styles.callLabel}>{e.label}</Text>
+            </Pressable>
+          ))}
         </View>
-      ) : (
-        <View style={[styles.hero, { backgroundColor: colors.azul }]}>
-          <View style={[styles.heroBlob, { backgroundColor: colors.azulMedio }]} />
-          <Text style={[styles.heroKicker, { color: colors.naranjaSuave }]}>Tu barrio hoy</Text>
-          <Text style={styles.heroTitle}>¿En qué te ayudamos hoy?</Text>
-          <Text style={styles.heroText}>Pide o comparte un favor con tus vecinos, sin dinero de por medio.</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/favores/nuevo')}
-            style={({ pressed }) => [styles.heroCta, pressed && { opacity: 0.9 }]}
-          >
-            <Ionicons name="add-circle" size={22} color={colors.azul} />
-            <Text style={styles.heroCtaText}>Publicar un favor</Text>
-          </Pressable>
-        </View>
-      )}
+      </View>
 
-      {/* Pulso del Barrio: Métricas comunitarias en vivo */}
       <View style={[styles.pulseStrip, { borderColor: p.border }]}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/(tabs)/favores')}
-          style={styles.pulseMetric}
-        >
-          <Text style={[styles.pulseValue, { color: colors.naranja }]}>{totalFavoresActivos}</Text>
-          <Text style={[styles.pulseLabel, { color: p.muted }]}>Favores activos</Text>
+        <Pressable accessibilityRole="button" style={styles.pulseMetric} onPress={() => router.push('/emergencia')}>
+          <Text style={[styles.pulseValue, { color: colors.rojo }]}>{reportes.length}</Text>
+          <Text style={[styles.pulseLabel, { color: p.muted }]}>Reportes activos</Text>
         </Pressable>
         <View style={styles.pulseDivider} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/(tabs)/oficios')}
-          style={styles.pulseMetric}
-        >
-          <Text style={[styles.pulseValue, { color: colors.verdeExito }]}>{totalOficiosValidados}</Text>
-          <Text style={[styles.pulseLabel, { color: p.muted }]}>Oficios del barrio</Text>
+        <Pressable accessibilityRole="button" style={styles.pulseMetric} onPress={() => router.push('/emergencia')}>
+          <Text style={[styles.pulseValue, { color: sinAtender ? colors.rojo : colors.verdeExito }]}>{sinAtender}</Text>
+          <Text style={[styles.pulseLabel, { color: p.muted }]}>Sin atender</Text>
         </Pressable>
         <View style={styles.pulseDivider} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/(tabs)/mapa')}
-          style={styles.pulseMetric}
-        >
-          <Text style={[styles.pulseValue, { color: colors.azul }]}>{totalPuntosBarrio}</Text>
-          <Text style={[styles.pulseLabel, { color: p.muted }]}>Puntos en mapa</Text>
+        <Pressable accessibilityRole="button" style={styles.pulseMetric} onPress={() => router.push('/albergues')}>
+          <Text style={[styles.pulseValue, { color: colors.verdeExito }]}>{alberguesAbiertos}</Text>
+          <Text style={[styles.pulseLabel, { color: p.muted }]}>Albergues abiertos</Text>
         </Pressable>
       </View>
 
-      <SectionHeader title="¿Qué necesitas?" />
-      <View style={styles.grid}>
-        {tiles.map((t) => (
+      <View style={[styles.grid, { marginTop: spacing.lg }]}>
+        {TILES.map((t) => (
           <ActionTile key={t.title} {...t} />
         ))}
       </View>
 
-      <SectionHeader
-        title="Ayudas recientes"
-        actionLabel={favors.length ? 'Ver todas' : undefined}
-        onAction={() => router.push('/(tabs)/favores')}
-      />
-      {favors.length ? (
-        favors.slice(0, 3).map((f) => (
-          <FavorCard
-            key={f.id}
-            favor={f}
-            onPress={f.syncStatus === 'enviado' ? () => router.push(`/favores/${f.id}`) : undefined}
-          />
-        ))
-      ) : isLoading ? (
-        <SkeletonFavores count={2} />
-      ) : isError ? (
+      {urgentes.length ? (
         <>
-          <EmptyState
-            icon="cloud-offline-outline"
-            title="No pudimos cargar los favores"
-            message="Revisa tu conexión o tu zona e inténtalo de nuevo."
-          />
-          <AppButton label="Reintentar" variant="secondary" onPress={() => refetch()} />
+          <SectionHeader title="Lo más urgente en tu zona" actionLabel="Ver todos" onAction={() => router.push('/emergencia')} />
+          {urgentes.map((r) => (
+            <Pressable
+              key={r.id}
+              accessibilityRole="button"
+              onPress={() => router.push('/emergencia')}
+              style={[styles.reporte, { borderColor: p.border }]}
+            >
+              <Ionicons name={reportCategoryIcon[r.category]} size={22} color={colors.rojo} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.reporteTitulo, { color: p.text }]}>{reportCategoryLabel[r.category]}</Text>
+                <Text style={[styles.tileDesc, { color: p.muted }]} numberOfLines={1}>
+                  {timeAgo(r.reportedAt)} · {r.responders.length ? `${r.responders.length} acuden` : 'nadie acude aún'}
+                </Text>
+              </View>
+            </Pressable>
+          ))}
         </>
-      ) : (
-        <EmptyState
-          icon="heart-outline"
-          title="Aún no hay favores en tu zona"
-          message="Sé el primero: pide una mano o ofrece algo que puedas compartir."
-        />
-      )}
+      ) : null}
     </Screen>
   );
 }
@@ -243,28 +200,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.naranja,
   },
   bellBadgeText: { fontFamily: fonts.bold, fontSize: 11, color: colors.azul },
-  logo: { width: 48, height: 48, borderRadius: 14 },
-  hola: { fontFamily: fonts.section, fontSize: 26 },
+  hola: { fontFamily: fonts.section, fontSize: 24, marginTop: spacing.sm },
   zonaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   zona: { fontFamily: fonts.medium, fontSize: 15 },
 
   hero: { borderRadius: radius.xl, padding: spacing.lg, overflow: 'hidden', ...shadow },
-  heroBlob: { position: 'absolute', width: 150, height: 150, borderRadius: 75, right: -55, top: -65 },
-  heroKicker: { fontFamily: fonts.semiBold, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.8 },
+  heroBlob: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    right: -55,
+    top: -65,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  heroKicker: { fontFamily: fonts.semiBold, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.8, color: '#FFE3DC' },
   heroTitle: { fontFamily: fonts.bold, fontSize: 26, color: colors.blanco, marginTop: 6, lineHeight: 32 },
   heroText: { fontFamily: fonts.regular, fontSize: 16, color: '#E7ECF7', marginTop: 8, lineHeight: 22 },
-  heroCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 8,
-    backgroundColor: colors.naranja,
-    borderRadius: radius.pill,
-    paddingHorizontal: 20,
-    minHeight: 50,
-    marginTop: spacing.md,
-  },
-  heroCtaText: { fontFamily: fonts.bold, fontSize: 16, color: colors.azul },
 
   pulseStrip: {
     flexDirection: 'row',
@@ -278,24 +230,10 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     ...shadow,
   },
-  pulseMetric: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  pulseValue: {
-    fontFamily: fonts.bold,
-    fontSize: 20,
-  },
-  pulseLabel: {
-    fontFamily: fonts.medium,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  pulseDivider: {
-    width: 1,
-    height: 26,
-    backgroundColor: colors.grisBorde,
-  },
+  pulseMetric: { flex: 1, alignItems: 'center' },
+  pulseValue: { fontFamily: fonts.bold, fontSize: 20 },
+  pulseLabel: { fontFamily: fonts.medium, fontSize: 12, marginTop: 2 },
+  pulseDivider: { width: 1, height: 26, backgroundColor: colors.grisBorde },
 
   callRow: { flexDirection: 'row', gap: 8, marginTop: spacing.md },
   callPill: {
@@ -322,4 +260,15 @@ const styles = StyleSheet.create({
   tileIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   tileTitle: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22 },
   tileDesc: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, marginTop: 4 },
+  reporte: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.blanco,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: 12,
+    marginBottom: spacing.sm,
+  },
+  reporteTitulo: { fontFamily: fonts.bold, fontSize: 15 },
 });

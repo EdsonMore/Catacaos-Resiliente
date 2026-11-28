@@ -54,7 +54,7 @@ export const MapPicker = forwardRef<MapPickerHandle, Props>(function MapPicker(
       <WebView
         ref={webRef}
         originWhitelist={['*']}
-        source={{ html, baseUrl: 'https://barrio.app' }}
+        source={{ html, baseUrl: 'https://catacaos-resiliente.app' }}
         onMessage={(event) => {
           const data = JSON.parse(event.nativeEvent.data) as {
             source?: string;
@@ -62,7 +62,7 @@ export const MapPicker = forwardRef<MapPickerHandle, Props>(function MapPicker(
             lng: number;
             zoneId?: string;
           };
-          if (data.source === 'barrio-map') onChange({ lat: data.lat, lng: data.lng }, data.zoneId);
+          if (data.source === 'crisis-map') onChange({ lat: data.lat, lng: data.lng }, data.zoneId);
         }}
         javaScriptEnabled
         domStorageEnabled

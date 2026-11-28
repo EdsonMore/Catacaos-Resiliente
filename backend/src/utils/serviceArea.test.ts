@@ -9,8 +9,8 @@ test('Catacaos y sus centros poblados están dentro', () => {
   assert.equal(isWithinServiceArea({ lat: -5.24627, lng: -80.65017 }), true); // Simbilá
 });
 
-test('Castilla sigue atendida', () => {
-  assert.equal(isWithinServiceArea({ lat: -5.1116108, lng: -80.5354521 }), true);
+test('un distrito vecino no atendido (Castilla) se rechaza', () => {
+  assert.equal(isWithinServiceArea({ lat: -5.1116108, lng: -80.5354521 }), false);
 });
 
 test('un punto fuera de los distritos atendidos se rechaza', () => {

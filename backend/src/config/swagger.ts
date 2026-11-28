@@ -5,12 +5,12 @@ const swaggerOptions: swaggerJsdoc.Options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Barrio Backend API 🏘️',
+      title: 'Catacaos-Resiliente API',
       version: '1.0.0',
       description:
-        'API RESTful robusta y segura para la plataforma vecinal comunitaria Barrio. Construida con Node.js, Express, TypeScript y Supabase.',
+        'API de Catacaos-Resiliente: reportes de emergencia priorizados, voluntarios, alertas tempranas, albergues, panel municipal y sincronización offline. Node.js, Express, TypeScript y Supabase.',
       contact: {
-        name: 'Barrio Engineering Team',
+        name: 'Equipo Catacaos-Resiliente',
       },
     },
     servers: [
