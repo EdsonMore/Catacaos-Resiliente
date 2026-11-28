@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { AppButton } from '@/components/AppButton';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SenamhiCard } from '@/components/SenamhiCard';
@@ -39,6 +38,14 @@ export default function Inicio() {
 
   const sinAtender = reportes.filter((r) => r.responders.length === 0).length;
   const alberguesAbiertos = albergues.filter((a) => a.status === 'abierto').length;
+  const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+  const resumen = [
+    plural(reportes.length, 'reporte activo', 'reportes activos'),
+    sinAtender ? `${sinAtender} sin atender` : null,
+    plural(alberguesAbiertos, 'albergue abierto', 'albergues abiertos'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const recientes = [...reportes].sort((a, b) => b.reportedAt.localeCompare(a.reportedAt)).slice(0, 3);
 
   return (
@@ -72,6 +79,8 @@ export default function Inicio() {
         </Pressable>
       </View>
 
+      <SenamhiCard />
+
       {emergency ? (
         <View style={styles.emergencia} accessibilityRole="alert">
           <Ionicons name="warning" size={22} color={colors.blanco} />
@@ -80,6 +89,23 @@ export default function Inicio() {
           </Text>
         </View>
       ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Abrir el mapa. ${resumen}`}
+        onPress={() => router.push('/mapa')}
+        style={({ pressed }) => [styles.mapaAcceso, pressed && { opacity: 0.9 }]}
+      >
+        <View style={styles.mapaIcono}>
+          <Ionicons name="map" size={26} color={colors.blanco} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.mapaTitulo}>Abrir el mapa</Text>
+          <Text style={styles.mapaResumen}>{resumen}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={24} color={colors.blanco} />
+      </Pressable>
+
       <View style={styles.callRow}>
         {EMERGENCY_PHONES.map((e) => (
           <Pressable
@@ -94,25 +120,6 @@ export default function Inicio() {
             <Text style={[styles.callLabel, { color: p.muted }]}>{e.label}</Text>
           </Pressable>
         ))}
-      </View>
-
-      <SenamhiCard />
-
-      <View style={[styles.pulseStrip, { borderColor: p.border }]}>
-        <Pressable accessibilityRole="button" style={styles.pulseMetric} onPress={() => router.push('/emergencia')}>
-          <Text style={[styles.pulseValue, { color: colors.rojo }]}>{reportes.length}</Text>
-          <Text style={[styles.pulseLabel, { color: p.muted }]}>Reportes activos</Text>
-        </Pressable>
-        <View style={styles.pulseDivider} />
-        <Pressable accessibilityRole="button" style={styles.pulseMetric} onPress={() => router.push('/emergencia')}>
-          <Text style={[styles.pulseValue, { color: sinAtender ? colors.rojo : colors.verdeExito }]}>{sinAtender}</Text>
-          <Text style={[styles.pulseLabel, { color: p.muted }]}>Sin atender</Text>
-        </Pressable>
-        <View style={styles.pulseDivider} />
-        <Pressable accessibilityRole="button" style={styles.pulseMetric} onPress={() => router.push('/albergues')}>
-          <Text style={[styles.pulseValue, { color: colors.verdeExito }]}>{alberguesAbiertos}</Text>
-          <Text style={[styles.pulseLabel, { color: p.muted }]}>Albergues abiertos</Text>
-        </Pressable>
       </View>
 
       {rios.length ? (
@@ -139,10 +146,6 @@ export default function Inicio() {
           ))}
         </Pressable>
       ) : null}
-
-      <View style={{ marginTop: spacing.md }}>
-        <AppButton label="Reportar emergencia" variant="danger" icon="alert-circle-outline" onPress={() => router.push('/reportar')} />
-      </View>
 
       {recientes.length ? (
         <>
@@ -205,28 +208,28 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    marginBottom: spacing.sm,
+    marginTop: spacing.sm,
   },
   emergenciaTexto: { flex: 1, fontFamily: fonts.bold, fontSize: 18, lineHeight: 25, color: colors.blanco },
 
-  pulseStrip: {
+  // Acceso principal al mapa; el resumen de cifras va en una sola línea discreta.
+  mapaAcceso: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
-    backgroundColor: colors.blanco,
+    gap: 12,
+    minHeight: 72,
+    backgroundColor: colors.azul,
     borderRadius: radius.lg,
-    borderWidth: 1,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    paddingHorizontal: 8,
     marginTop: spacing.md,
     ...shadow,
   },
-  pulseMetric: { flex: 1, alignItems: 'center' },
-  pulseValue: { fontFamily: fonts.bold, fontSize: 22 },
-  pulseLabel: { fontFamily: fonts.medium, fontSize: 16, marginTop: 2 },
-  pulseDivider: { width: 1, height: 26, backgroundColor: colors.grisBorde },
+  mapaIcono: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
+  mapaTitulo: { fontFamily: fonts.bold, fontSize: 20, color: colors.blanco },
+  mapaResumen: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: '#E7ECF7', marginTop: 2 },
 
-  callRow: { flexDirection: 'row', gap: 8 },
+  callRow: { flexDirection: 'row', gap: 8, marginTop: spacing.md },
   callPill: {
     flex: 1,
     flexDirection: 'row',

@@ -19,7 +19,7 @@ export function SenamhiCard() {
   return (
     <View style={[styles.card, { backgroundColor: bg }]} accessibilityRole={aviso ? 'alert' : undefined}>
       <View style={styles.fila}>
-        <Ionicons name={aviso ? 'rainy' : 'partly-sunny'} size={24} color={fg} />
+        <Ionicons name={aviso ? 'rainy' : 'partly-sunny'} size={30} color={fg} />
         <Text style={[styles.nivel, { color: fg }]}>
           {aviso ? `${alertLevelLabel[aviso.level].toUpperCase()} · SENAMHI` : 'SENAMHI · PIURA'}
         </Text>
@@ -52,10 +52,10 @@ export function SenamhiCard() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, padding: spacing.md, gap: 4, marginTop: spacing.md },
+  card: { borderRadius: radius.lg, padding: spacing.md, gap: 4 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   nivel: { fontFamily: fonts.bold, fontSize: 16, letterSpacing: 0.6 },
-  titulo: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 27 },
+  titulo: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 30 },
   meta: { fontFamily: fonts.medium, fontSize: 16 },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 6 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },

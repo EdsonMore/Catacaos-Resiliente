@@ -103,11 +103,14 @@ export default function Mapa() {
               Modo Lite: lista de puntos{yo ? ' ordenada por distancia' : ''}, sin descargar el mapa.
             </Text>
             <FlatList
+              // Sin señal lo primero es a dónde ir: salud y albergues por cercanía, luego los reportes.
               data={[...puntos].sort(
                 (a, b) =>
-                  (a.kind === 'emergencia' ? 0 : 1) - (b.kind === 'emergencia' ? 0 : 1) ||
+                  (a.kind === 'emergencia' ? 1 : 0) - (b.kind === 'emergencia' ? 1 : 0) ||
                   (yo ? distanceMetersBetween(yo, a) - distanceMetersBetween(yo, b) : 0),
               )}
+              // Espacio para que los botones flotantes no tapen las últimas filas.
+              contentContainerStyle={{ paddingBottom: 140 }}
               keyExtractor={(pt) => pt.id}
               initialNumToRender={12}
               renderItem={({ item: pt }) => (
@@ -146,15 +149,26 @@ export default function Mapa() {
             onMapClear={() => setSeleccion(null)}
           />
         )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Reportar una emergencia"
-          onPress={() => router.push('/reportar')}
-          style={({ pressed }) => [styles.fab, pressed && { opacity: 0.85 }]}
-        >
-          <Ionicons name="add" size={26} color={colors.blanco} />
-          <Text style={styles.fabTexto}>Reportar</Text>
-        </Pressable>
+        <View style={[styles.fabs, lite && { bottom: 72 }]} pointerEvents="box-none">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ver centros de salud cercanos"
+            onPress={buscarCercanos}
+            style={({ pressed }) => [styles.fab, styles.fabSalud, pressed && { opacity: 0.85 }]}
+          >
+            <Ionicons name="medkit" size={24} color={AZUL_SALUD} />
+            <Text style={[styles.fabTexto, { color: AZUL_SALUD }]}>Salud cerca</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reportar una emergencia"
+            onPress={() => router.push('/reportar')}
+            style={({ pressed }) => [styles.fab, pressed && { opacity: 0.85 }]}
+          >
+            <Ionicons name="add" size={26} color={colors.blanco} />
+            <Text style={styles.fabTexto}>Reportar</Text>
+          </Pressable>
+        </View>
       </View>
 
       {reporte ? (
@@ -231,9 +245,7 @@ export default function Mapa() {
             {gps ? 'Desde tu GPS' : yo ? 'Desde tu ubicación guardada' : 'Desde la Plaza de Armas'} · Fuente: RENIPRESS (SUSALUD/MINSA)
           </Text>
         </View>
-      ) : (
-        <AppButton label="Ver centros de salud cercanos" variant="secondary" icon="medkit-outline" onPress={buscarCercanos} />
-      )}
+      ) : null}
     </Screen>
   );
 }
@@ -252,11 +264,9 @@ const styles = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderRadius: radius.md, padding: 12, marginBottom: 8, backgroundColor: colors.blanco },
   punto: { width: 16, height: 16, borderRadius: 8 },
   filaTexto: { flex: 1, fontFamily: fonts.semiBold, fontSize: 18 },
-  // Encima de los controles de zoom de Leaflet (abajo a la derecha).
+  // Columna a la derecha, por encima del zoom y la atribución de Leaflet (~90 px desde abajo).
+  fabs: { position: 'absolute', right: 12, bottom: 112, alignItems: 'flex-end', gap: 12 },
   fab: {
-    position: 'absolute',
-    right: 12,
-    bottom: 96,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -267,5 +277,6 @@ const styles = StyleSheet.create({
     ...shadow,
     elevation: 8,
   },
+  fabSalud: { backgroundColor: colors.blanco, borderWidth: 2, borderColor: AZUL_SALUD },
   fabTexto: { fontFamily: fonts.bold, fontSize: 18, color: colors.blanco },
 });
