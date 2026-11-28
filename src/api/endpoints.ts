@@ -156,6 +156,9 @@ export const attendReport = (id: string) =>
   api.post<{ report_id: string; responders_count: number }>(`/emergency/reports/${id}/attend`);
 
 // "Necesito más ayuda": solo quien ya acude; avisa al resto de la zona (429 si fue hace menos de 5 min).
+// Mis reportes y SOS de los últimos 30 días; /emergency/reports ya no incluye los propios.
+export const listMyReports = () => api.get<BackendReport[]>('/emergency/reports/mine');
+
 export const requestBackup = (id: string) =>
   api.post<{ report_id: string; responders_count: number }>(`/emergency/reports/${id}/request-help`);
 

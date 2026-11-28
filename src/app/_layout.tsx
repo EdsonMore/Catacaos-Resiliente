@@ -163,6 +163,7 @@ export default function RootLayout() {
           {/* En el Stack y no en las pestañas: así push('/reportar') abre el formulario desde cualquier pantalla. */}
           <Stack.Screen name="reportar" options={{ headerShown: true, title: '', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="recursos" options={{ headerShown: true, title: 'Recursos críticos', headerBackTitle: 'Atrás' }} />
+          <Stack.Screen name="mis-reportes" options={{ headerShown: true, title: 'Mis reportes', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="albergues" options={{ headerShown: true, title: 'Albergues', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="panel" options={{ headerShown: true, title: 'Panel municipal', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="acopio" options={{ headerShown: true, title: 'Agua, víveres y acopio', headerBackTitle: 'Atrás' }} />

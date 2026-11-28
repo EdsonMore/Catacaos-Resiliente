@@ -218,6 +218,9 @@ export class EmergencyService {
         )
         .eq('zone_id', zoneId)
         .eq('status', 'activo')
+        // Vista de la comunidad: los reportes propios van en "Mis reportes" (listMyReports).
+        // Con OR porque "neq" en SQL también descarta los reportes sin autor (NULL).
+        .or(`reporter_user_id.is.null,reporter_user_id.neq.${userId}`)
         // TTL: los vencidos no se listan aunque el job de pg_cron aún no los haya archivado.
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false })
@@ -264,6 +267,27 @@ export class EmergencyService {
     });
 
     return { items: sanitizedReports, total: count ?? sanitizedReports.length, can_resolve: canResolve };
+  }
+
+  /**
+   * Endpoint GET /api/emergency/reports/mine: los reportes y SOS del propio vecino de los últimos 30 días,
+   * activos o resueltos, con quién acude. Es su información: no se oculta ningún detalle.
+   */
+  public async listMyReports(supabase: SupabaseClient<Database>, userId: string): Promise<Record<string, unknown>[]> {
+    const { data, error } = await supabase
+      .from('vulnerability_reports')
+      .select('*, responders:report_responders(user_id, user:users(id, full_name, avatar_url))')
+      .eq('reporter_user_id', userId)
+      .in('status', ['activo', 'resuelto'])
+      .gt('created_at', new Date(Date.now() - 30 * 86_400_000).toISOString())
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error) throw dbError('Error al consultar tus reportes', error);
+    return (data || []).map((report) => {
+      const copy: Record<string, unknown> = { ...report, is_mine: true, has_photo: Boolean(report.photo_path) };
+      delete copy.photo_path;
+      return copy;
+    });
   }
 
   /**

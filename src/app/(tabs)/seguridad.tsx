@@ -21,6 +21,7 @@ import { styles } from '@/features/perfil/styles';
 
 // Accesos grandes a todo lo que protege al vecino y a su familia.
 const ACCESOS: { title: string; icon: IconName; href: string; tono?: 'alerta' }[] = [
+  { title: 'Mis reportes y SOS', icon: 'document-text', href: '/mis-reportes', tono: 'alerta' },
   { title: 'Albergues', icon: 'home', href: '/albergues' },
   { title: 'Ríos y quebradas', icon: 'water', href: '/rios', tono: 'alerta' },
   { title: 'Agua y víveres', icon: 'basket', href: '/acopio' },

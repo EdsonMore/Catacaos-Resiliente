@@ -11,6 +11,7 @@ import {
   requestBackup,
   resolveReport,
   sendSos,
+  listMyReports,
 } from '@/api/endpoints';
 import { enqueue } from '@/offline/outbox';
 import { flushOutbox } from '@/offline/sync';
@@ -58,6 +59,16 @@ export function useReports() {
     enabled: Boolean(zoneId),
     queryFn: async () =>
       (await listReports(zoneId!, 100)).items.map(mapReport).filter((r) => !isReportExpired(r)),
+  });
+}
+
+// Mis reportes y SOS (activos y resueltos). La clave empieza por 'reports': se refresca junto con el resto.
+export function useMyReports() {
+  const userId = useAppStore((s) => s.userId);
+  return useQuery({
+    queryKey: ['reports', 'mine', userId],
+    enabled: Boolean(userId),
+    queryFn: async () => (await listMyReports()).map(mapReport),
   });
 }
 

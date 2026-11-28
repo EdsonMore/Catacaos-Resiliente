@@ -103,7 +103,8 @@ export default function Reportar() {
   const [confirmacion, setConfirmacion] = useState<'sent' | 'queued' | null>(null);
   const cerrarConfirmacion = () => {
     setConfirmacion(null);
-    router.replace('/emergencia');
+    // Los propios ya no salen en Emergencia ni en el mapa: el vecino sigue su reporte aquí.
+    router.replace('/mis-reportes');
   };
 
   const toggleNeed = (n: ResourceType) =>

@@ -160,7 +160,9 @@ Ese archivo crea en un solo paso:
 - las alertas SENAMHI, los albergues y los recursos críticos;
 - los avisos en tiempo real y la sincronización offline.
 
-Después ejecuta `supabase/migrations/0002_datos_oficiales_y_comunidad.sql`, que suma ríos, grupos, mascotas y moderación y **borra los datos de ejemplo**, luego `0003_acopio_y_fotos.sql`, que agrega los puntos de acopio y las fotos de reportes, `0004_avatars.sql`, que crea el bucket de fotos de perfil, y por último `0005_sos_y_perfil_publico.sql`, que agrega la categoría `sos`, la búsqueda de vecinos a 200 m y la vista `perfiles_publicos` (solo nombre y foto).
+Después ejecuta `supabase/migrations/0002_datos_oficiales_y_comunidad.sql`, que suma ríos, grupos, mascotas y moderación y **borra los datos de ejemplo**, luego `0003_acopio_y_fotos.sql`, que agrega los puntos de acopio y las fotos de reportes, `0004_avatars.sql`, que crea el bucket de fotos de perfil, y por último `0005_sos_y_perfil_publico.sql`, que agrega la categoría `sos`, la búsqueda de vecinos a 200 m y la vista `perfiles_publicos` (solo nombre y foto), y `0006_fix_rls_users.sql`, que da a cada vecino permiso para leer su propia fila de `users` y cambiar solo su `avatar_url`.
+
+> Mapa y Emergencia muestran solo los reportes de **otros** vecinos. Los propios (y los SOS) están en *Mi Seguridad → Mis reportes y SOS* (`GET /api/v1/emergency/reports/mine`), con su estado y el botón para cerrarlos.
 
 > **Datos de la emergencia:** `supabase/seeds/datos_oficiales_2026-11-28.sql` trae el aviso SENAMHI, el río Chira, las quebradas y el refugio San Pablo I. **Confirma cada cifra con su fuente y completa los enlaces antes de ejecutarlo.** Lo recomendable es cargar estos datos desde el panel municipal, que exige la fuente.
 

@@ -46,9 +46,11 @@ test('releaseReport responde 404 si no estabas acudiendo', async () => {
 });
 
 // --- Privacidad de nombre y dirección exacta en el listado ---
+const filtrosOr: string[] = [];
 function fakeList(opts: { committee?: boolean }, reports: Record<string, unknown>[]) {
   const builder: Record<string, unknown> = {};
   for (const m of ['select', 'eq', 'gt', 'order']) builder[m] = () => builder;
+  builder.or = (f: string) => (filtrosOr.push(f), builder);
   builder.range = async () => ({ data: reports, error: null, count: reports.length });
   builder.maybeSingle = async () => ({
     data: { zone_id: 'z1', is_admin: false, emergency_role: Boolean(opts.committee) },
@@ -72,6 +74,12 @@ async function listarComo(userId: string, opts: { committee?: boolean } = {}, ex
   const out = await emergencyService.listReports(fakeList(opts, [reporte(extra)]), userId);
   return out.items[0] as Record<string, unknown>;
 }
+
+test('el listado de la comunidad excluye los reportes propios sin perder los que no tienen autor', async () => {
+  filtrosOr.length = 0;
+  await listarComo('vecino-1');
+  assert.deepEqual(filtrosOr, ['reporter_user_id.is.null,reporter_user_id.neq.vecino-1']);
+});
 
 test('un vecino cualquiera no recibe nombre ni dirección, solo que existen', async () => {
   const r = await listarComo('desconocido');

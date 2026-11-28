@@ -198,6 +198,15 @@ router.get('/reports', requireAuth, (req, res, next) => emergencyController.list
 
 /**
  * @openapi
+ * /emergency/reports/mine:
+ *   get:
+ *     summary: Mis reportes y SOS de los últimos 30 días (activos y resueltos). /reports ya no los incluye.
+ *     tags: [Emergencia]
+ */
+router.get('/reports/mine', requireAuth, (req, res, next) => emergencyController.listMyReports(req, res, next));
+
+/**
+ * @openapi
  * /emergency/reports/{id}/attend:
  *   post:
  *     summary: Sumarse a un reporte ("Voy a ayudar"); pueden acudir varios vecinos de la zona

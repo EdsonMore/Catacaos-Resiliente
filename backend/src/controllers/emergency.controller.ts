@@ -126,6 +126,19 @@ export class EmergencyController {
     }
   }
 
+  /** GET /api/emergency/reports/mine: reportes y SOS propios (activos y resueltos). */
+  public async listMyReports(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError('Usuario no autenticado', 401);
+      }
+      const data = await emergencyService.listMyReports(getSupabaseClient(req), req.user.id);
+      res.json({ success: true, data, code: 200 });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   private reportId(req: Request): string {
     if (!req.user) {
       throw new AppError('Usuario no autenticado', 401);
