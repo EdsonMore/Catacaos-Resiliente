@@ -36,7 +36,7 @@ import { DEFAULT_CENTER, distanceMetersBetween, type Coords } from '@/utils/geo'
 
 // Peso en el mapa de calor: lo que pone vidas en riesgo pesa más.
 function peso(r: DashboardReport): number {
-  if (r.category === 'persona_atrapada') return 1;
+  if (r.category === 'sos' || r.category === 'persona_atrapada') return 1;
   if (r.category === 'vivienda_riesgo') return 0.85;
   if (r.category === 'calle_inundada') return r.water_level === 'cintura' || r.water_level === 'pecho' ? 0.7 : 0.45;
   return 0.4;

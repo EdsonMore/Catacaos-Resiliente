@@ -160,7 +160,7 @@ Ese archivo crea en un solo paso:
 - las alertas SENAMHI, los albergues y los recursos críticos;
 - los avisos en tiempo real y la sincronización offline.
 
-Después ejecuta `supabase/migrations/0002_datos_oficiales_y_comunidad.sql`, que suma ríos, grupos, mascotas y moderación y **borra los datos de ejemplo**, luego `0003_acopio_y_fotos.sql`, que agrega los puntos de acopio y las fotos de reportes, y por último `0004_avatars.sql`, que crea el bucket de fotos de perfil.
+Después ejecuta `supabase/migrations/0002_datos_oficiales_y_comunidad.sql`, que suma ríos, grupos, mascotas y moderación y **borra los datos de ejemplo**, luego `0003_acopio_y_fotos.sql`, que agrega los puntos de acopio y las fotos de reportes, `0004_avatars.sql`, que crea el bucket de fotos de perfil, y por último `0005_sos_y_perfil_publico.sql`, que agrega la categoría `sos`, la búsqueda de vecinos a 200 m y la vista `perfiles_publicos` (solo nombre y foto).
 
 > **Datos de la emergencia:** `supabase/seeds/datos_oficiales_2026-11-28.sql` trae el aviso SENAMHI, el río Chira, las quebradas y el refugio San Pablo I. **Confirma cada cifra con su fuente y completa los enlaces antes de ejecutarlo.** Lo recomendable es cargar estos datos desde el panel municipal, que exige la fuente.
 
@@ -197,6 +197,7 @@ cd backend && npm run typecheck && npm run lint && npm test   # backend
 
 | Método | Ruta | Qué hace |
 |---|---|---|
+| `POST` | `/api/v1/sos` | SOS de un toque. Body opcional `{ lat, lng, note }`: sin GPS usa la ubicación guardada. Crea un caso `sos` (escala a los 3 min y no cuenta para el límite de 3 reportes por hora) y manda push a los vecinos a menos de 200 m, al comité de la zona y a los administradores. Si se repite en 10 min, reenvía el aviso sin crear otro caso. Sin internet, la app ofrece SOS por SMS |
 | `GET` | `/api/v1/senamhi/avisos` | Avisos vigentes de senamhi.gob.pe: `{ live, fetched_at, source_url, forecast_url, avisos: [{ number, title, level, valid_from, valid_until, url, affects_piura }] }`. Tiene 10 min de caché. `live: false` indica que son datos de ejemplo |
 | `GET` | `/api/v1/health-centers?lat=&lng=&radius_km=5` | Hospitales, centros de salud y postas a menos de `radius_km` (entre 0,5 y 30, 5 por defecto), del más cercano al más lejano, con `distance_m`, teléfono, horario y categoría |
 

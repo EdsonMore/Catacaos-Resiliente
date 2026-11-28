@@ -95,18 +95,20 @@ export async function leaveGroup(userId: string, groupId: string) {
   return { id: groupId };
 }
 
+type Perfil = { full_name: string; avatar_url: string | null };
+
 /** Mensajes del grupo y sus integrantes (solo el primer nombre: nada de apellidos, teléfonos ni direcciones). */
 export async function getGroupBoard(userId: string, groupId: string) {
   await assertMember(groupId, userId);
   const [posts, members] = await Promise.all([
     supabaseAdmin
       .from('group_posts')
-      .select('id, body, created_at, author_user_id, author:users!group_posts_author_user_id_fkey(full_name)')
+      .select('id, body, created_at, author_user_id, author:users!group_posts_author_user_id_fkey(full_name, avatar_url)')
       .eq('group_id', groupId)
       .eq('hidden', false)
       .order('created_at', { ascending: false })
       .limit(100),
-    supabaseAdmin.from('group_members').select('role, user:users(full_name)').eq('group_id', groupId),
+    supabaseAdmin.from('group_members').select('role, user:users(full_name, avatar_url)').eq('group_id', groupId),
   ]);
   if (posts.error) throw dbError('Error al consultar los mensajes', posts.error);
   if (members.error) throw dbError('Error al consultar los integrantes', members.error);
@@ -116,10 +118,12 @@ export async function getGroupBoard(userId: string, groupId: string) {
       body: p.body,
       created_at: p.created_at,
       is_mine: p.author_user_id === userId,
-      author_name: firstName((p.author as unknown as { full_name: string } | null)?.full_name),
+      author_name: firstName((p.author as unknown as Perfil | null)?.full_name),
+      author_avatar_url: (p.author as unknown as Perfil | null)?.avatar_url ?? null,
     })),
     members: (members.data ?? []).map((m) => ({
-      name: firstName((m.user as unknown as { full_name: string } | null)?.full_name),
+      name: firstName((m.user as unknown as Perfil | null)?.full_name),
+      avatar_url: (m.user as unknown as Perfil | null)?.avatar_url ?? null,
       role: m.role,
     })),
   };

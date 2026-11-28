@@ -20,9 +20,13 @@ import {
 } from '@/i18n/labels';
 import { selectEmergencyActive, selectNetQuality, useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, spacing } from '@/theme';
-import type { VulnerabilityReport } from '@/types';
+import type { ReportCategory, VulnerabilityReport } from '@/types';
 import { shareReportWhatsApp } from '@/utils/share';
 import { AppModal } from '@/components/AppModal';
+import { Avatar } from '@/components/Avatar';
+
+// Lo que pone una vida en riesgo se pinta en rojo lleno.
+const esCritica = (c: ReportCategory) => c === 'sos' || c === 'persona_atrapada' || c === 'vivienda_riesgo';
 
 // Números nacionales de emergencia (Perú), también citados en la pantalla de reporte.
 const NUMEROS_EMERGENCIA = [
@@ -174,6 +178,7 @@ export default function Emergencia() {
         renderItem={({ item: r }) => (
           <Card>
             <View style={styles.reporteHeader}>
+              <Avatar name={r.reporterName} url={r.reporterAvatarUrl} size={40} />
               <Text style={[styles.nombre, { color: p.text, flex: 1 }]}>{r.reporterName ?? 'Vecino anónimo'}</Text>
               <Pressable
                 accessibilityRole="button"
@@ -185,18 +190,9 @@ export default function Emergencia() {
                 <Ionicons name="ellipsis-vertical" size={18} color={colors.azul} />
               </Pressable>
             </View>
-            <View style={[styles.categoria, { backgroundColor: r.category === 'persona_atrapada' || r.category === 'vivienda_riesgo' ? colors.rojo : colors.rojoSuave }]}>
-              <Ionicons
-                name={reportCategoryIcon[r.category]}
-                size={16}
-                color={r.category === 'persona_atrapada' || r.category === 'vivienda_riesgo' ? colors.blanco : colors.rojo}
-              />
-              <Text
-                style={[
-                  styles.categoriaTexto,
-                  { color: r.category === 'persona_atrapada' || r.category === 'vivienda_riesgo' ? colors.blanco : colors.rojo },
-                ]}
-              >
+            <View style={[styles.categoria, { backgroundColor: esCritica(r.category) ? colors.rojo : colors.rojoSuave }]}>
+              <Ionicons name={reportCategoryIcon[r.category]} size={16} color={esCritica(r.category) ? colors.blanco : colors.rojo} />
+              <Text style={[styles.categoriaTexto, { color: esCritica(r.category) ? colors.blanco : colors.rojo }]}>
                 {reportCategoryLabel[r.category]}
                 {r.waterLevel ? ` · agua ${waterLevelLabel[r.waterLevel].toLowerCase()}` : ''}
               </Text>
@@ -234,6 +230,13 @@ export default function Emergencia() {
             {r.responders.length ? (
               <View style={styles.atendiendo}>
                 <Ionicons name="shield-checkmark" size={18} color={colors.verdeExito} />
+                <View style={{ flexDirection: 'row' }}>
+                  {r.responders.slice(0, 4).map((x, i) => (
+                    <View key={x.id} style={i ? { marginLeft: -10 } : undefined}>
+                      <Avatar name={x.name} url={x.avatarUrl} size={28} />
+                    </View>
+                  ))}
+                </View>
                 <Text style={[styles.detalle, { color: p.text, flex: 1 }]}>
                   {r.responders.length === 1 ? '1 vecino acude' : `${r.responders.length} vecinos acuden`}:{' '}
                   {r.responders.map((x) => (x.id === userId ? 'Tú' : x.name)).join(', ')}

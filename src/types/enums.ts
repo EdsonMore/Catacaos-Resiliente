@@ -5,6 +5,7 @@ export type ResourceKind = 'pedido' | 'oferta';
 export type ReportStatus = 'activo' | 'resuelto' | 'oculto';
 // Mismos valores que los CHECK de vulnerability_reports (supabase/migrations/0001).
 export type ReportCategory =
+  | 'sos'
   | 'persona_atrapada'
   | 'vivienda_riesgo'
   | 'calle_inundada'

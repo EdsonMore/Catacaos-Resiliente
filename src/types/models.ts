@@ -39,6 +39,7 @@ export interface VulnerabilityReport {
   status: E.ReportStatus;
   isAnonymous: boolean;
   reporterName: string | null;
+  reporterAvatarUrl: string | null;
   createdAt: string;
   resolvedAt: string | null;
   expiresAt: string | null;
@@ -48,7 +49,7 @@ export interface VulnerabilityReport {
   detailHidden: boolean;
   // true si el reporte lo envió este mismo vecino (también cuando es anónimo).
   isMine: boolean;
-  responders: { id: string; name: string }[];
+  responders: { id: string; name: string; avatarUrl: string | null }[];
   helpRequestedAt: string | null;
   escalatedAt: string | null;
   category: E.ReportCategory;

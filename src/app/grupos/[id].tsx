@@ -6,6 +6,7 @@ import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { ReportContentButton } from '@/components/ReportContentButton';
 import { Screen } from '@/components/Screen';
+import { Avatar } from '@/components/Avatar';
 import { useGroupBoard, useLeaveGroup, useMyGroups, usePostToGroup } from '@/hooks/useData';
 import { usePalette } from '@/hooks/usePalette';
 import { colors, fonts, radius, spacing } from '@/theme';
@@ -81,9 +82,12 @@ export default function Grupo() {
       {tablero.data?.posts.length ? (
         tablero.data.posts.map((m) => (
           <Card key={m.id}>
-            <Text style={[styles.autor, { color: p.text }]}>
-              {m.is_mine ? 'Tú' : m.author_name} · <Text style={{ color: p.muted }}>{timeAgo(m.created_at)}</Text>
-            </Text>
+            <View style={styles.autorFila}>
+              <Avatar name={m.author_name} url={m.author_avatar_url} size={34} />
+              <Text style={[styles.autor, { color: p.text, flex: 1 }]}>
+                {m.is_mine ? 'Tú' : m.author_name} · <Text style={{ color: p.muted }}>{timeAgo(m.created_at)}</Text>
+              </Text>
+            </View>
             <Text style={[styles.cuerpo, { color: p.body }]}>{m.body}</Text>
             {m.is_mine ? null : <ReportContentButton targetType="group_post" targetId={m.id} />}
           </Card>
@@ -93,9 +97,15 @@ export default function Grupo() {
       )}
 
       <Text style={[styles.seccion, { color: p.text }]}>Integrantes ({tablero.data?.members.length ?? 0})</Text>
-      <Text style={[styles.cuerpo, { color: p.body }]}>
-        {(tablero.data?.members ?? []).map((m) => (m.role === 'coordinador' ? `${m.name} (coordina)` : m.name)).join(', ')}
-      </Text>
+      {(tablero.data?.members ?? []).map((m, i) => (
+        <View key={`${m.name}-${i}`} style={styles.integrante}>
+          <Avatar name={m.name} url={m.avatar_url} size={40} />
+          <Text style={[styles.cuerpo, { color: p.body, flex: 1 }]}>
+            {m.name}
+            {m.role === 'coordinador' ? <Text style={{ color: p.muted }}> · coordina</Text> : null}
+          </Text>
+        </View>
+      ))}
       <View style={{ height: spacing.md }} />
       <AppButton label="Salir del grupo" variant="link" onPress={confirmarSalida} />
     </Screen>
@@ -105,7 +115,9 @@ export default function Grupo() {
 const styles = StyleSheet.create({
   titulo: { fontFamily: fonts.section, fontSize: 28 },
   seccion: { fontFamily: fonts.section, fontSize: 22, marginTop: spacing.lg, marginBottom: spacing.sm },
-  autor: { fontFamily: fonts.bold, fontSize: 18, marginBottom: 4 },
+  autor: { fontFamily: fonts.bold, fontSize: 18 },
+  autorFila: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
+  integrante: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   cuerpo: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 26 },
   codigoBox: { borderWidth: 2, borderRadius: radius.md, padding: 12, alignItems: 'center', marginVertical: spacing.sm, backgroundColor: colors.blanco },
   codigo: { fontFamily: fonts.bold, fontSize: 32, letterSpacing: 6, color: colors.azul },

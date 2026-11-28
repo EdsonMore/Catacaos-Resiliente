@@ -51,13 +51,13 @@ export interface BackendReport {
   expires_at?: string | null;
   help_requested_at?: string | null;
   escalated_at?: string | null;
-  reporter?: { id: string; full_name: string } | null;
+  reporter?: { id: string; full_name: string; avatar_url?: string | null } | null;
   // Solo llegan a quien reportó, a los voluntarios y al comité; el resto recibe detail_hidden.
   affected_name?: string | null;
   location_detail?: string | null;
   detail_hidden?: boolean;
   is_mine?: boolean;
-  responders?: { user_id: string; user?: { id: string; full_name: string } | null }[];
+  responders?: { user_id: string; user?: { id: string; full_name: string; avatar_url?: string | null } | null }[];
   category?: ReportCategory;
   water_level?: WaterLevel | null;
   reported_at?: string | null;
@@ -315,8 +315,8 @@ export interface BackendGroup {
 }
 
 export interface GroupBoard {
-  posts: { id: string; body: string; created_at: string; is_mine: boolean; author_name: string }[];
-  members: { name: string; role: 'coordinador' | 'miembro' }[];
+  posts: { id: string; body: string; created_at: string; is_mine: boolean; author_name: string; author_avatar_url: string | null }[];
+  members: { name: string; avatar_url: string | null; role: 'coordinador' | 'miembro' }[];
 }
 
 export const listMyGroups = () => api.get<BackendGroup[]>('/groups');
@@ -386,6 +386,18 @@ export const createWeatherAlert = (payload: {
 }) => api.post<BackendWeatherAlert & { pushed: number }>('/alerts', payload);
 
 export const listShelters = () => api.get<BackendShelter[]>('/shelters');
+
+// SOS de un toque: push a vecinos a menos de 200 m, al comité y a los administradores.
+export interface SosResult {
+  report_id: string;
+  repeated: boolean;
+  has_location: boolean;
+  nearby_neighbors: number;
+  notified: number;
+  pushed: number;
+}
+export const sendSos = (payload: { lat?: number | null; lng?: number | null; note?: string | null }) =>
+  api.post<SosResult>('/sos', payload);
 
 // Avisos vigentes leídos de senamhi.gob.pe por el backend. live=false: SENAMHI no respondió (datos de ejemplo).
 export interface SenamhiAviso {

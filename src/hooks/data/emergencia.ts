@@ -10,6 +10,7 @@ import {
   releaseReport,
   requestBackup,
   resolveReport,
+  sendSos,
 } from '@/api/endpoints';
 import { enqueue } from '@/offline/outbox';
 import { flushOutbox } from '@/offline/sync';
@@ -108,6 +109,11 @@ export function useRequestBackup() {
     mutationFn: (id: string) => requestBackup(id),
     onSettled: () => qc.invalidateQueries({ queryKey: ['reports'] }),
   });
+}
+
+export function useSendSos() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: sendSos, onSettled: () => qc.invalidateQueries({ queryKey: ['reports'] }) });
 }
 
 export function useResolveReport() {

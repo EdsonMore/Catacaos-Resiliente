@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SenamhiCard } from '@/components/SenamhiCard';
+import { SosButton } from '@/components/SosButton';
 import { SignalDot } from '@/components/SignalIndicator';
 import { Wordmark } from '@/components/Wordmark';
 import { usePalette } from '@/hooks/usePalette';
@@ -78,6 +79,8 @@ export default function Inicio() {
           ) : null}
         </Pressable>
       </View>
+
+      <SosButton />
 
       <SenamhiCard />
 

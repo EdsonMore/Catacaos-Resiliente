@@ -50,6 +50,14 @@ export const longitudeSchema = z
   .min(-180, 'Longitud mínima: -180')
   .max(180, 'Longitud máxima: 180');
 
+// POST /sos: las coordenadas son opcionales (sin GPS se usa la ubicación guardada); nunca se rechaza por eso.
+export const sosSchema = z.object({
+  lat: latitudeSchema.nullable().optional(),
+  lng: longitudeSchema.nullable().optional(),
+  note: z.string().trim().max(200).nullable().optional(),
+});
+export type SosDTO = z.infer<typeof sosSchema>;
+
 // GET /health-centers?lat=&lng=&radius_km= (query llega como texto).
 export const healthCentersQuerySchema = z.object({
   lat: z.coerce.number().min(-90).max(90),

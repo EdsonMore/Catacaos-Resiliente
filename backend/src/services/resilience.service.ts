@@ -151,7 +151,7 @@ export async function getDashboard(userId: string) {
     const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
     const cell = cells.get(key) ?? { lat, lng, count: 0, critical: 0 };
     cell.count += 1;
-    if (r.category === 'persona_atrapada' || r.category === 'vivienda_riesgo') cell.critical += 1;
+    if (r.category === 'sos' || r.category === 'persona_atrapada' || r.category === 'vivienda_riesgo') cell.critical += 1;
     cells.set(key, cell);
   }
 

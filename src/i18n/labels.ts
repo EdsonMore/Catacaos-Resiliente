@@ -40,7 +40,9 @@ export const REPORT_CATEGORIES: ReportCategory[] = [
   'otro',
 ];
 
+// 'sos' no está en REPORT_CATEGORIES: solo lo crea el botón SOS, nunca el formulario.
 export const reportCategoryLabel: Record<ReportCategory, string> = {
+  sos: 'SOS · necesita ayuda ya',
   persona_atrapada: 'Persona atrapada',
   vivienda_riesgo: 'Vivienda colapsada o en riesgo',
   calle_inundada: 'Calle inundada',
@@ -50,6 +52,7 @@ export const reportCategoryLabel: Record<ReportCategory, string> = {
 };
 
 export const reportCategoryIcon: Record<ReportCategory, IconName> = {
+  sos: 'megaphone-outline',
   persona_atrapada: 'body-outline',
   vivienda_riesgo: 'home-outline',
   calle_inundada: 'water-outline',
@@ -71,6 +74,8 @@ export const waterLevelLabel: Record<WaterLevel, string> = {
 // public.fn_minutos_escalamiento (supabase/migrations/0040): si cambias uno, cambia el otro.
 export function escalationMinutes(category: ReportCategory, waterLevel: WaterLevel | null): number {
   switch (category) {
+    case 'sos':
+      return 3;
     case 'persona_atrapada':
       return 5;
     case 'vivienda_riesgo':

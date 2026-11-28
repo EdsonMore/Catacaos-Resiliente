@@ -7,6 +7,7 @@ import {
   createWeatherAlertSchema,
   healthCentersQuerySchema,
   pushTokenSchema,
+  sosSchema,
   updateSupplyPointSchema,
   validate,
 } from '../utils/validators';
@@ -23,6 +24,7 @@ import {
 } from '../services/resilience.service';
 import { savePushToken } from '../services/push.service';
 import { getSenamhiFeed } from '../services/senamhi.service';
+import { sendSos } from '../services/sos.service';
 import { nearestHealthCenters } from '../services/healthCenters.service';
 import { IPRESS_SOURCE } from '../data/ipressPiura';
 
@@ -81,6 +83,21 @@ router.get('/rivers', requireAuth, async (_req, res, next) => {
 router.post('/rivers', requireAuth, validate(createRiverReadingSchema), async (req, res, next) => {
   try {
     res.status(201).json({ success: true, data: await createRiverReading(uid(req), req.body), code: 201 });
+  } catch (e) {
+    next(e);
+  }
+});
+
+/**
+ * @openapi
+ * /sos:
+ *   post:
+ *     summary: SOS de un toque. Crea un caso 'sos' en la zona y manda push a vecinos a menos de 200 m, al comité y a los administradores.
+ *     tags: [Catacaos-Resiliente]
+ */
+router.post('/sos', requireAuth, validate(sosSchema), async (req, res, next) => {
+  try {
+    res.status(201).json({ success: true, data: await sendSos(uid(req), req.body), code: 201 });
   } catch (e) {
     next(e);
   }

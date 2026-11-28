@@ -32,6 +32,7 @@ export type ResourceType =
 export type ResourceKind = 'pedido' | 'oferta';
 export type ReportStatus = 'activo' | 'resuelto' | 'oculto';
 export type ReportCategory =
+  | 'sos'
   | 'persona_atrapada'
   | 'vivienda_riesgo'
   | 'calle_inundada'
@@ -950,6 +951,10 @@ export interface Database {
       fn_soltar_reporte: {
         Args: { p_report_id: string; p_user_id: string };
         Returns: boolean;
+      };
+      fn_destinatarios_sos: {
+        Args: { p_lat: number | null; p_lng: number | null; p_radio_m: number; p_zone: string; p_excluir: string };
+        Returns: { user_id: string; cercano: boolean }[];
       };
     };
     Enums: {

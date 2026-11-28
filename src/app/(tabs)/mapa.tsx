@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, FlatList, Linking, Pressable, StyleSheet, Tex
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
+import { Avatar } from '@/components/Avatar';
 import { Chip } from '@/components/Chip';
 import { CrisisMap } from '@/components/CrisisMap';
 import type { CrisisPoint } from '@/components/mapHtml';
@@ -214,6 +215,12 @@ export default function Mapa() {
 
       {reporte ? (
         <View style={[styles.ficha, { borderColor: colors.rojo }]}>
+          <View style={styles.autor}>
+            <Avatar name={reporte.reporterName} url={reporte.reporterAvatarUrl} size={36} />
+            <Text style={[styles.filaTexto, { color: p.text }]} numberOfLines={1}>
+              {reporte.reporterName ?? 'Vecino anónimo'}
+            </Text>
+          </View>
           <Text style={[styles.fichaTitulo, { color: colors.rojo }]}>
             {reportCategoryLabel[reporte.category]}
             {reporte.waterLevel ? ` · agua ${waterLevelLabel[reporte.waterLevel].toLowerCase()}` : ''}
@@ -300,6 +307,7 @@ const styles = StyleSheet.create({
   cuerpo: { fontSize: 18, fontFamily: fonts.regular, lineHeight: 26 },
   fuente: { fontSize: 15, fontFamily: fonts.regular },
   botones: { flexDirection: 'row', gap: 8 },
+  autor: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cercanosHeader: { flexDirection: 'row', alignItems: 'center' },
   cercano: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderRadius: radius.md, padding: 12, marginBottom: 8, backgroundColor: colors.blanco },

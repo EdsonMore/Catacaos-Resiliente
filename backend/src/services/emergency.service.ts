@@ -213,7 +213,7 @@ export class EmergencyService {
       supabase
         .from('vulnerability_reports')
         .select(
-          '*, reporter:users!vulnerability_reports_reporter_user_id_fkey(id, full_name, avatar_url), responders:report_responders(user_id, user:users(id, full_name))',
+          '*, reporter:users!vulnerability_reports_reporter_user_id_fkey(id, full_name, avatar_url), responders:report_responders(user_id, user:users(id, full_name, avatar_url))',
           { count: 'exact' }
         )
         .eq('zone_id', zoneId)
