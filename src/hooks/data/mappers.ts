@@ -38,6 +38,8 @@ export function mapReport(r: BackendReport): VulnerabilityReport {
     category: r.category ?? 'otro',
     waterLevel: r.water_level ?? null,
     reportedAt: r.reported_at ?? r.created_at,
+    photoUrl: r.photo_url ?? null,
+    hasPhoto: Boolean(r.has_photo),
   };
 }
 

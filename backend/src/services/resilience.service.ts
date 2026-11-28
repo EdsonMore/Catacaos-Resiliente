@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '../config/supabase';
 import { AppError, dbError } from '../middlewares/errorHandler';
-import type { CreateRiverReadingDTO, CreateWeatherAlertDTO } from '../utils/validators';
+import type { CreateRiverReadingDTO, CreateSupplyPointDTO, CreateWeatherAlertDTO } from '../utils/validators';
 import { riverLevel } from '../utils/community';
 import { sendPushToZone } from './push.service';
 import { resolveUserZone } from './zoneAccess';
@@ -228,4 +228,49 @@ export async function createRiverReading(userId: string, dto: CreateRiverReading
       })
     : 0;
   return { ...data, pushed };
+}
+
+/** Puntos de acopio y cisternas activos de la zona del vecino. */
+export async function listSupplyPoints(userId: string) {
+  const zoneId = await resolveUserZone(supabaseAdmin, userId);
+  const { data, error } = await supabaseAdmin
+    .from('supply_points')
+    .select('id, kind, name, address, lat, lng, schedule, notes, source, source_url, verified_at')
+    .eq('zone_id', zoneId)
+    .eq('active', true)
+    .order('kind')
+    .order('name');
+  if (error) throw dbError('Error al consultar puntos de acopio', error);
+  return data ?? [];
+}
+
+/** El comité publica un punto con su fuente oficial (municipalidad, EPS Grau, INDECI...). */
+export async function createSupplyPoint(userId: string, dto: CreateSupplyPointDTO) {
+  const role = await getRole(userId);
+  if (!role.isCommittee) throw new AppError('Solo el comité publica puntos de acopio', 403);
+  const zoneId = await resolveUserZone(supabaseAdmin, userId);
+  const { data, error } = await supabaseAdmin
+    .from('supply_points')
+    .upsert({ ...dto, zone_id: zoneId, active: true, verified_at: new Date().toISOString(), created_by_user_id: userId }, { onConflict: 'zone_id,name' })
+    .select()
+    .single();
+  if (error) throw dbError('Error al publicar el punto', error);
+  return data;
+}
+
+/** Cerrar (o reabrir) un punto cuando la municipalidad deja de atender ahí. */
+export async function setSupplyPointActive(userId: string, id: string, active: boolean) {
+  const role = await getRole(userId);
+  if (!role.isCommittee) throw new AppError('Solo el comité modifica puntos de acopio', 403);
+  const zoneId = await resolveUserZone(supabaseAdmin, userId);
+  const { data, error } = await supabaseAdmin
+    .from('supply_points')
+    .update({ active, verified_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('zone_id', zoneId)
+    .select('id, active')
+    .maybeSingle();
+  if (error) throw dbError('Error al actualizar el punto', error);
+  if (!data) throw new AppError('Punto no encontrado', 404);
+  return data;
 }

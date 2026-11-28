@@ -1,8 +1,25 @@
 import { Router, type Request } from 'express';
 import { requireAuth } from '../middlewares/requireAuth';
 import { AppError } from '../middlewares/errorHandler';
-import { createRiverReadingSchema, createWeatherAlertSchema, pushTokenSchema, validate } from '../utils/validators';
-import { createAlert, createRiverReading, getDashboard, listActiveAlerts, listRivers, listShelters } from '../services/resilience.service';
+import {
+  createRiverReadingSchema,
+  createSupplyPointSchema,
+  createWeatherAlertSchema,
+  pushTokenSchema,
+  updateSupplyPointSchema,
+  validate,
+} from '../utils/validators';
+import {
+  createAlert,
+  createRiverReading,
+  createSupplyPoint,
+  getDashboard,
+  listActiveAlerts,
+  listRivers,
+  listShelters,
+  listSupplyPoints,
+  setSupplyPointActive,
+} from '../services/resilience.service';
 import { savePushToken } from '../services/push.service';
 
 // Catacaos-Resiliente: alertas tempranas (SENAMHI), albergues, panel municipal y tokens push.
@@ -60,6 +77,41 @@ router.get('/rivers', requireAuth, async (_req, res, next) => {
 router.post('/rivers', requireAuth, validate(createRiverReadingSchema), async (req, res, next) => {
   try {
     res.status(201).json({ success: true, data: await createRiverReading(uid(req), req.body), code: 201 });
+  } catch (e) {
+    next(e);
+  }
+});
+
+/**
+ * @openapi
+ * /supply-points:
+ *   get:
+ *     summary: Puntos de acopio y cisternas activos de mi zona
+ *     tags: [Catacaos-Resiliente]
+ *   post:
+ *     summary: Publicar un punto con su fuente oficial (comité)
+ *     tags: [Catacaos-Resiliente]
+ */
+router.get('/supply-points', requireAuth, async (req, res, next) => {
+  try {
+    res.json({ success: true, data: await listSupplyPoints(uid(req)), code: 200 });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post('/supply-points', requireAuth, validate(createSupplyPointSchema), async (req, res, next) => {
+  try {
+    res.status(201).json({ success: true, data: await createSupplyPoint(uid(req), req.body), code: 201 });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.patch('/supply-points/:id', requireAuth, validate(updateSupplyPointSchema), async (req, res, next) => {
+  try {
+    if (!/^[0-9a-f-]{36}$/i.test(String(req.params.id))) throw new AppError('Identificador no válido', 400);
+    res.json({ success: true, data: await setSupplyPointActive(uid(req), String(req.params.id), req.body.active), code: 200 });
   } catch (e) {
     next(e);
   }

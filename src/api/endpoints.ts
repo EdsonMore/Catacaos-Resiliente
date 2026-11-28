@@ -61,6 +61,9 @@ export interface BackendReport {
   category?: ReportCategory;
   water_level?: WaterLevel | null;
   reported_at?: string | null;
+  // Enlace firmado (1 h) solo para quien puede ver el detalle; has_photo avisa al resto que existe.
+  photo_url?: string | null;
+  has_photo?: boolean;
 }
 
 export interface BackendResource {
@@ -174,6 +177,8 @@ export interface CreateReportPayload {
   water_level?: WaterLevel | null;
   // Hora de captura en el celular: así un reporte enviado sin señal escala según cuándo pasó.
   reported_at?: string | null;
+  // Ruta en el bucket privado report-photos (la app sube la foto comprimida antes).
+  photo_path?: string | null;
 }
 
 export const createReport = (payload: CreateReportPayload) =>
@@ -381,6 +386,26 @@ export const createWeatherAlert = (payload: {
 }) => api.post<BackendWeatherAlert & { pushed: number }>('/alerts', payload);
 
 export const listShelters = () => api.get<BackendShelter[]>('/shelters');
+
+export type SupplyKind = 'cisterna' | 'acopio' | 'viveres';
+export interface BackendSupplyPoint {
+  id: string;
+  kind: SupplyKind;
+  name: string;
+  address: string;
+  lat: number | null;
+  lng: number | null;
+  schedule: string | null;
+  notes: string | null;
+  source: string;
+  source_url: string | null;
+  verified_at: string;
+}
+
+export const listSupplyPoints = () => api.get<BackendSupplyPoint[]>('/supply-points');
+export const createSupplyPoint = (payload: Omit<BackendSupplyPoint, 'id' | 'verified_at'>) =>
+  api.post<BackendSupplyPoint>('/supply-points', payload);
+export const setSupplyPointActive = (id: string, active: boolean) => api.patch<{ id: string }>(`/supply-points/${id}`, { active });
 
 export const getDashboard = () => api.get<Dashboard>('/dashboard');
 

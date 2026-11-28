@@ -9,6 +9,7 @@ import { ReportContentButton } from '@/components/ReportContentButton';
 import { Screen } from '@/components/Screen';
 import { usePets, useResolvePet } from '@/hooks/useData';
 import { usePalette } from '@/hooks/usePalette';
+import { selectNetQuality, useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, spacing } from '@/theme';
 import { timeAgo } from '@/utils/time';
 
@@ -20,6 +21,8 @@ export default function Mascotas() {
   const mascotas = usePets();
   const cerrar = useResolvePet();
   const [filtro, setFiltro] = useState<'todas' | 'perdida' | 'encontrada'>('todas');
+  const [verFoto, setVerFoto] = useState<Set<string>>(new Set());
+  const calidadRed = useAppStore(selectNetQuality);
   const lista = (mascotas.data ?? []).filter((m) => filtro === 'todas' || m.kind === filtro);
 
   return (
@@ -53,8 +56,11 @@ export default function Mascotas() {
             <View style={[styles.etiqueta, { backgroundColor: m.kind === 'perdida' ? colors.rojo : colors.verdeExito }]}>
               <Text style={styles.etiquetaTexto}>{m.kind === 'perdida' ? 'SE BUSCA' : 'ENCONTRADA'}</Text>
             </View>
-            {m.photo_url ? (
+            {m.photo_url && (calidadRed === 'good' || verFoto.has(m.id)) ? (
               <Image source={{ uri: m.photo_url }} style={styles.foto} resizeMode="cover" accessibilityLabel={`Foto de ${ESPECIE[m.species]}`} />
+            ) : m.photo_url ? (
+              // Modo texto: con señal débil la foto se descarga solo si el vecino la pide.
+              <AppButton label="Ver foto" variant="secondary" icon="image-outline" onPress={() => setVerFoto((v) => new Set(v).add(m.id))} />
             ) : null}
             <Text style={[styles.titulo, { color: p.text }]}>{ESPECIE[m.species]}</Text>
             <Text style={[styles.cuerpo, { color: p.body }]}>{m.description}</Text>

@@ -3,7 +3,7 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { router } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
-import { StatusBanner } from '@/components/StatusBanner';
+import { SignalDot } from '@/components/SignalIndicator';
 import { Wordmark } from '@/components/Wordmark';
 import { usePalette } from '@/hooks/usePalette';
 import { useReports, useRivers, useShelters, useUnreadNotificationCount, useZones } from '@/hooks/useData';
@@ -55,7 +55,6 @@ export default function Inicio() {
   const p = usePalette();
   const emergency = useAppStore(selectEmergencyActive);
   const emergencyReason = useAppStore((s) => s.emergencyReason);
-  const offline = !useAppStore((s) => s.isOnline);
   const zoneId = useAppStore((s) => s.zoneId);
   const firstName = useAppStore((s) => s.userFullName)?.trim().split(' ')[0];
   const { data: zonas = [] } = useZones();
@@ -80,6 +79,9 @@ export default function Inicio() {
       <View style={[styles.header, { marginRight: 60 }]}>
         <View style={{ flex: 1 }}>
           <Wordmark size={22} />
+          <View style={{ marginTop: 6 }}>
+            <SignalDot />
+          </View>
           <Text style={[styles.hola, { color: p.text }]}>Hola, {firstName || 'vecino'}</Text>
           {zona ? (
             <View style={styles.zonaRow}>
@@ -102,8 +104,6 @@ export default function Inicio() {
           ) : null}
         </Pressable>
       </View>
-
-      <StatusBanner variant="offline" visible={offline} />
 
       <View style={[styles.hero, { backgroundColor: emergency ? colors.rojo : colors.azul }]}>
         <View style={styles.heroBlob} />

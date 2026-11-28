@@ -19,6 +19,8 @@ const DESFASE_MS = 650;
 function Ondas() {
   const [valores] = useState(() => Array.from({ length: ONDAS }, () => new Animated.Value(0)));
   const [reducido, setReducido] = useState(false);
+  // Con batería baja no hay ondas en bucle: es la animación que más CPU gasta en la app.
+  const ahorro = useAppStore((s) => s.batterySaver);
 
   useEffect(() => {
     let cancelado = false;
@@ -27,10 +29,11 @@ function Ondas() {
     AccessibilityInfo.isReduceMotionEnabled()
       .then((reducir) => {
         if (cancelado) return;
-        if (reducir) {
+        if (reducir || ahorro) {
           setReducido(true);
           return;
         }
+        setReducido(false);
         valores.forEach((valor, i) => {
           valor.setValue(0);
           const animacion = Animated.sequence([
@@ -54,7 +57,7 @@ function Ondas() {
       cancelado = true;
       animaciones.forEach((a) => a.stop());
     };
-  }, [valores]);
+  }, [valores, ahorro]);
 
   if (reducido) return <Animated.View pointerEvents="none" style={[styles.onda, styles.ondaFija]} />;
 

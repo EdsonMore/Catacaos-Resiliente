@@ -1,5 +1,6 @@
 import { focusManager, QueryClient } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
+import { useAppStore } from '@/store/app-store';
 
 // Un solo reintento: si el backend no responde, el error aparece rápido en pantalla.
 // Cada hook de useData.ts ajusta staleTime y gcTime según cuánto cambian sus datos.
@@ -14,7 +15,11 @@ export const queryClient = new QueryClient({
 // onlineManager queda sin conectar a propósito: pausaría las consultas sin red, y alertas y albergues
 // necesitan correr para devolver su copia guardada (src/offline/cache.ts).
 if (Platform.OS !== 'web') {
-  AppState.addEventListener('change', (status) => {
-    focusManager.setFocused(status === 'active');
+  // Con batería baja la app se trata como "en segundo plano": TanStack pausa los refetchInterval
+  // (alertas, ríos, reportes) y solo se consulta al abrir una pantalla.
+  const sync = () => focusManager.setFocused(AppState.currentState === 'active' && !useAppStore.getState().batterySaver);
+  AppState.addEventListener('change', sync);
+  useAppStore.subscribe((s, prev) => {
+    if (s.batterySaver !== prev.batterySaver) sync();
   });
 }

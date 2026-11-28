@@ -12,14 +12,11 @@ import { usePalette } from '@/hooks/usePalette';
 import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, spacing } from '@/theme';
-import { generateUUID } from '@/utils/uuid';
+import { uploadCompressed } from '@/utils/images';
 
-// Sube la foto a Supabase Storage (carpeta del propio vecino) y devuelve su URL pública.
+// Foto comprimida a ~200 KB y subida a la carpeta del vecino; las de mascotas son públicas.
 async function subirFoto(uri: string, userId: string): Promise<string> {
-  const blob = await (await fetch(uri)).arrayBuffer();
-  const path = `${userId}/${generateUUID()}.jpg`;
-  const { error } = await supabase.storage.from('pet-photos').upload(path, blob, { contentType: 'image/jpeg' });
-  if (error) throw new Error('No se pudo subir la foto. Inténtalo de nuevo o publica sin foto.');
+  const path = await uploadCompressed('pet-photos', uri, userId);
   return supabase.storage.from('pet-photos').getPublicUrl(path).data.publicUrl;
 }
 
@@ -42,8 +39,8 @@ export default function NuevaMascota() {
       Alert.alert('Sin permiso', 'Activa el acceso a tus fotos para adjuntar una.');
       return;
     }
-    // Foto chica (calidad 0.5, recortada): sube rápido con poca señal y gasta pocos datos.
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [4, 3], quality: 0.5 });
+    // Se comprime después (utils/images.ts) hasta ~200 KB para que suba con poca señal.
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [4, 3], quality: 0.8 });
     if (!res.canceled && res.assets[0]) setFoto(res.assets[0].uri);
   };
 

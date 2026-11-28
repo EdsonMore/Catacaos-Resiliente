@@ -178,6 +178,20 @@ export type ContentReportDTO = z.infer<typeof contentReportSchema>;
 
 export const reviewContentSchema = z.object({ decision: z.enum(['mantener', 'retirar']) });
 
+export const createSupplyPointSchema = z.object({
+  kind: z.enum(['cisterna', 'acopio', 'viveres']),
+  name: z.string().trim().min(3).max(120),
+  address: z.string().trim().min(3).max(200),
+  lat: latitudeSchema.nullable().optional(),
+  lng: longitudeSchema.nullable().optional(),
+  schedule: z.string().trim().max(120).nullable().optional(),
+  notes: z.string().trim().max(300).nullable().optional(),
+  source: sourceSchema,
+  source_url: z.string().url().max(300).nullable().optional(),
+});
+export type CreateSupplyPointDTO = z.infer<typeof createSupplyPointSchema>;
+export const updateSupplyPointSchema = z.object({ active: z.boolean() });
+
 export const pushTokenSchema = z.object({
   token: z.string().trim().min(10).max(200),
   platform: z.enum(['ios', 'android']),
@@ -198,6 +212,12 @@ export const createEmergencyReportSchema = z.object({
   water_level: waterLevelSchema.nullable().optional(),
   // Hora en que el vecino lo capturó (reportes guardados sin señal). La base la acota a las últimas 6 h.
   reported_at: z.string().datetime({ offset: true }).nullable().optional(),
+  // Ruta en el bucket privado report-photos: "<id del vecino>/<uuid>.jpg".
+  photo_path: z
+    .string()
+    .regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/, 'Ruta de foto no válida')
+    .nullable()
+    .optional(),
 });
 export type CreateEmergencyReportDTO = z.infer<typeof createEmergencyReportSchema>;
 

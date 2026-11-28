@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -23,6 +24,8 @@ import {
 import type { ReportCategory, ResourceType, WaterLevel } from '@/types';
 import { colors, fonts, radius, spacing } from '@/theme';
 import { searchAddresses, type AddressItem } from '@/utils/catacaosAddresses';
+import { sendSosSms } from '@/utils/sos';
+import { selectNetQuality, useAppStore } from '@/store/app-store';
 
 const necesidades = Object.keys(resourceLabel) as ResourceType[];
 
@@ -30,6 +33,11 @@ const necesidades = Object.keys(resourceLabel) as ResourceType[];
 async function posicionConTope(): Promise<{ lat: number; lng: number } | null> {
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== 'granted') return null;
+  // Batería baja: no se enciende el GPS, se usa la última posición conocida.
+  if (useAppStore.getState().batterySaver) {
+    const last = await Location.getLastKnownPositionAsync();
+    return last ? { lat: last.coords.latitude, lng: last.coords.longitude } : null;
+  }
   const tope = new Promise<null>((resolve) => setTimeout(() => resolve(null), 10_000));
   const pos =
     (await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), tope])) ??
@@ -55,6 +63,8 @@ export default function Reportar() {
   const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
   const [buscandoUbicacion, setBuscandoUbicacion] = useState(false);
   const [suggestedCoords, setSuggestedCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [foto, setFoto] = useState<string | null>(null);
+  const calidadRed = useAppStore(selectNetQuality);
 
   // Autocompletado de vías y centros poblados de Catacaos (el catálogo local funciona sin señal)
   useEffect(() => {
@@ -109,7 +119,8 @@ export default function Reportar() {
       if (!categoria) return;
       // Para reportar rápido, la descripción es opcional: sin ella se usa la categoría.
       const base = descripcion.trim() || reportCategoryLabel[categoria];
-      const { queued } = await crear.mutateAsync({
+      const { queued, photoSkipped } = await crear.mutateAsync({
+        photoUri: foto,
         category: categoria,
         waterLevel: nivelAgua,
         description:
@@ -121,12 +132,31 @@ export default function Reportar() {
         location,
       });
       setConfirmacion(queued ? 'queued' : 'sent');
+      if (photoSkipped) Alert.alert('Reporte enviado sin foto', 'La señal está débil: priorizamos que tu reporte llegue. La foto no se envió.');
     } catch (err) {
       Alert.alert('No se pudo enviar el reporte', (err as Error)?.message ?? 'Inténtalo de nuevo.');
     } finally {
       setSubmitting(false);
     }
   };
+
+  const elegirFoto = async () => {
+    const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permiso.granted) {
+      Alert.alert('Sin permiso', 'Activa el acceso a tus fotos para adjuntar una.');
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (!res.canceled && res.assets[0]) setFoto(res.assets[0].uri);
+  };
+
+  // SOS por SMS: sirve sin datos móviles. Lleva la categoría, la dirección escrita y la posición.
+  const enviarSms = () =>
+    sendSosSms({
+      need: categoria ? reportCategoryLabel[categoria] : null,
+      address: donde.trim() || null,
+      coords: suggestedCoords,
+    });
 
   const seleccionarSugerencia = (item: AddressItem) => {
     setDonde(item.title);
@@ -269,6 +299,15 @@ export default function Reportar() {
       ) : null}
       <ToggleRow label="Reportar de forma anónima" value={anonimo} onChange={setAnonimo} />
       <ToggleRow label="Agregar mi ubicación aproximada" value={conUbicacion} onChange={setConUbicacion} />
+
+      <Text style={[styles.label, { color: p.text }]}>Foto (opcional)</Text>
+      <Text style={[styles.nota, { color: p.muted, marginBottom: 6 }]}>
+        {calidadRed === 'good'
+          ? 'Se reduce a unos 200 KB para que suba con poca señal. Solo la ven los voluntarios y el comité.'
+          : 'Con señal débil el reporte se envía sin foto, para que llegue rápido.'}
+      </Text>
+      <AppButton label={foto ? 'Foto lista · cambiar' : 'Adjuntar foto'} variant="secondary" icon="camera-outline" onPress={elegirFoto} />
+      {foto ? <AppButton label="Quitar foto" variant="link" onPress={() => setFoto(null)} /> : null}
       <Text style={[styles.nota, { color: p.muted }]}>
         La ubicación se redondea a unos 100 metros. Nunca se guarda la dirección exacta.
       </Text>
@@ -291,6 +330,10 @@ export default function Reportar() {
           crear.isPending
         }
       />
+      <AppButton label="Enviar SOS por SMS (sin internet)" variant="secondary" icon="chatbubble-ellipses-outline" onPress={enviarSms} />
+      <Text style={[styles.nota, { color: p.muted }]}>
+        El SMS funciona con solo señal de llamadas. Se abre tu app de mensajes con el texto listo: elige a quién enviarlo.
+      </Text>
 
       <AppModal visible={confirmacion !== null} onClose={cerrarConfirmacion} overlayStyle={styles.overlay} cardStyle={styles.modalCard}>
         <Ionicons

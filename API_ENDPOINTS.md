@@ -102,6 +102,18 @@ Cuerpo de `POST /emergency/reports`:
 
 `POST /alerts` acepta además `forecast_mm`, `observed_mm`, `observed_station`, `observed_at` y `source_url`. Los albergues traen `source`, `source_url`, `verified_at` y `capacity_unit` (`personas` · `carpas` · `familias`); `occupancy` puede ser `null` si la fuente no la informó.
 
+## Puntos de acopio y cisternas
+
+| Método | Ruta | Quién | Qué hace |
+|---|---|---|---|
+| `GET` | `/supply-points` | vecino | Puntos activos de la zona (la app los guarda para verlos en modo avión) |
+| `POST` | `/supply-points` | comité | Publica `{ kind: cisterna\|viveres\|acopio, name, address, lat?, lng?, schedule?, notes?, source, source_url? }`. Con el mismo nombre se actualiza |
+| `PATCH` | `/supply-points/:id` | comité | `{ active }`: cierra o reabre un punto |
+
+`POST /emergency/reports` acepta `photo_path`: la ruta `<id del vecino>/<uuid>.jpg` en el bucket **privado** `report-photos`. Al listar, solo quien reportó, los voluntarios y el comité reciben `photo_url`, un enlace firmado que dura 1 hora. El resto recibe `has_photo`.
+
+Las peticiones de la app tienen un timeout de **5 s** (15 s para `/sync`). Si una respuesta tarda más de 2,5 s, la app pasa a señal débil.
+
 ## Grupos de apoyo (privados, por invitación)
 
 | Método | Ruta | Qué hace |

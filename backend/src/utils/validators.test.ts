@@ -20,6 +20,13 @@ test('reported_at debe ser una fecha ISO con zona horaria', () => {
   assert.equal(createEmergencyReportSchema.safeParse({ ...base, reported_at: 'ayer' }).success, false);
 });
 
+test('la foto del reporte solo acepta rutas del bucket con forma <uuid>/<uuid>.jpg', () => {
+  const ok = 'a0000000-0000-4000-8000-000000000001/c0a80101-1234-4567-89ab-01a1b442bf73.jpg';
+  assert.equal(createEmergencyReportSchema.safeParse({ ...base, photo_path: ok }).success, true);
+  assert.equal(createEmergencyReportSchema.safeParse({ ...base, photo_path: '../otro/foto.jpg' }).success, false);
+  assert.equal(createEmergencyReportSchema.safeParse({ ...base, photo_path: 'https://evil.example/x.jpg' }).success, false);
+});
+
 const operation = (n: number) => ({
   client_id: `c0a80101-1234-4567-89ab-01a1b442bf${String(n).padStart(2, '0')}`,
   operation: 'create_vulnerability_report',

@@ -81,6 +81,12 @@ Cuando se publica un aviso **naranja o rojo** del SENAMHI para Catacaos, aparece
 - **Grupos de apoyo.** Grupos privados de calle o sector, solo por invitación con código. No guardan ubicaciones y quitan coordenadas y enlaces de mapas de los mensajes, para no exponer dónde viven los niños.
 - **Mascotas perdidas y encontradas.** Muro con foto, descripción y zona aproximada (~110 m).
 - **Moderación.** Cualquier vecino puede denunciar un mensaje o un aviso. Con 3 denuncias se oculta solo y el comité decide.
+- **Modo Súper Ahorro.** Con la batería bajo 15% aparece una pantalla negra con texto blanco y solo lo vital: SOS por SMS, teléfonos de emergencia, albergues y agua. Se apagan las animaciones y las consultas periódicas, y no se enciende el GPS.
+- **Semáforo de señal.** Verde, amarillo (2G/3G o red lenta: modo texto, sin fotos ni mapa pesado) o rojo (sin conexión: los reportes se guardan en el celular). Las peticiones fallan a los 5 s en lugar de dejar la app "pensando".
+- **SOS por SMS.** Funciona solo con señal de llamadas: abre los mensajes con el texto «SOS Catacaos. Estoy en… Necesito…» y la posición.
+- **Mapa Lite.** Con mala señal, una lista de puntos con su distancia en lugar del mapa con mosaicos.
+- **Agua, víveres y acopio.** Puntos oficiales de cisternas y entrega de víveres, guardados en el celular para verse en modo avión.
+- **Fotos livianas.** Las fotos se comprimen a unos 200 KB. En los reportes son privadas (enlace firmado) y nunca retrasan un pedido de ayuda.
 - **Pensada para adultos mayores.** Letra base de 18 px, contraste de 7:1 (WCAG AAA), botones de 56 px y solo 3 pestañas: Inicio, Reportar y Mi Seguridad.
 
 ---
@@ -142,7 +148,7 @@ Ese archivo crea en un solo paso:
 - las alertas SENAMHI, los albergues y los recursos críticos;
 - los avisos en tiempo real y la sincronización offline.
 
-Después ejecuta `supabase/migrations/0002_datos_oficiales_y_comunidad.sql`, que suma ríos, grupos, mascotas y moderación y **borra los datos de ejemplo**.
+Después ejecuta `supabase/migrations/0002_datos_oficiales_y_comunidad.sql`, que suma ríos, grupos, mascotas y moderación y **borra los datos de ejemplo**, y luego `0003_acopio_y_fotos.sql`, que agrega los puntos de acopio y las fotos de reportes.
 
 > **Datos de la emergencia:** `supabase/seeds/datos_oficiales_2026-11-28.sql` trae el aviso SENAMHI, el río Chira, las quebradas y el refugio San Pablo I. **Confirma cada cifra con su fuente y completa los enlaces antes de ejecutarlo.** Lo recomendable es cargar estos datos desde el panel municipal, que exige la fuente.
 

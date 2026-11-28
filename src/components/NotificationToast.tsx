@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAppStore } from '@/store/app-store';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -29,7 +30,7 @@ export function NotificationToast({ notification, onClose, top, rightInset = 80 
     AccessibilityInfo.isReduceMotionEnabled()
       .then((reducir) => {
         if (cancelled) return;
-        if (reducir) progress.setValue(1);
+        if (reducir || useAppStore.getState().batterySaver) progress.setValue(1);
         else {
           progress.setValue(0);
           Animated.timing(progress, {

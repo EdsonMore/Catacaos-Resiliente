@@ -18,7 +18,7 @@ import {
   serviceLabel,
   waterLevelLabel,
 } from '@/i18n/labels';
-import { selectEmergencyActive, useAppStore } from '@/store/app-store';
+import { selectEmergencyActive, selectNetQuality, useAppStore } from '@/store/app-store';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { VulnerabilityReport } from '@/types';
 import { shareReportWhatsApp } from '@/utils/share';
@@ -53,6 +53,7 @@ function Estado({
 export default function Emergencia() {
   const p = usePalette();
   const emergencyActive = useAppStore(selectEmergencyActive);
+  const calidadRed = useAppStore(selectNetQuality);
   const emergencyReason = useAppStore((s) => s.emergencyReason);
   const servicios = useServices();
   const reportes = useInfiniteReports();
@@ -201,6 +202,13 @@ export default function Emergencia() {
               </Text>
             </View>
             <Text style={[styles.cuerpo, { color: p.body }]}>{r.description}</Text>
+            {r.photoUrl && calidadRed === 'good' ? (
+              <Image source={{ uri: r.photoUrl }} style={styles.foto} resizeMode="cover" accessibilityLabel="Foto del reporte" />
+            ) : r.hasPhoto ? (
+              <Text style={[styles.detalle, { color: p.muted, marginTop: 4 }]}>
+                {r.photoUrl ? 'Tiene foto: se muestra con buena señal.' : 'Tiene foto: la ven los voluntarios que acuden.'}
+              </Text>
+            ) : null}
             {r.affectedName ? (
               <Text style={[styles.cuerpo, { color: p.text, marginTop: 4 }]}>
                 <Text style={{ fontFamily: fonts.semiBold }}>Vecino: </Text>
@@ -368,6 +376,7 @@ const styles = StyleSheet.create({
   atendiendo: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.sm },
   escalado: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.sm },
   reporteHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  foto: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, marginTop: spacing.sm, backgroundColor: colors.grisBorde },
   categoria: {
     flexDirection: 'row',
     alignItems: 'center',

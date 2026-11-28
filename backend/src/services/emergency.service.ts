@@ -8,6 +8,7 @@ import type {
   ToggleEmergencyStateDTO,
 } from '../utils/validators';
 import { resolveUserZone } from './zoneAccess';
+import { supabaseAdmin } from '../config/supabase';
 
 export class EmergencyService {
   /**
@@ -136,6 +137,10 @@ export class EmergencyService {
     dto: CreateEmergencyReportDTO
   ): Promise<Record<string, unknown>> {
     const zoneId = await resolveUserZone(supabase, reporterUserId);
+    // La foto solo puede ser una que subió el propio vecino (su carpeta en el bucket privado).
+    if (dto.photo_path && !dto.photo_path.startsWith(`${reporterUserId}/`)) {
+      throw new AppError('La foto no pertenece a tu cuenta', 400);
+    }
 
     const rawLat = dto.lat ?? dto.approx_lat;
     const rawLng = dto.lng ?? dto.approx_lng;
@@ -168,6 +173,7 @@ export class EmergencyService {
         // El nivel de agua solo tiene sentido en una calle inundada.
         water_level: dto.category === 'calle_inundada' ? (dto.water_level ?? null) : null,
         reported_at: dto.reported_at ?? null,
+        photo_path: dto.photo_path ?? null,
       })
       .select()
       .single();
@@ -226,12 +232,24 @@ export class EmergencyService {
     // REGLA DE PRIVACIDAD: nombre y dirección exacta solo para quien reportó, los voluntarios del
     // reporte y el comité/admin. El resto recibe `detail_hidden` para saber que existen.
     // Sanitización estricta para reportes anónimos.
+    const puedeVer = (report: { reporter_user_id: string | null; responders?: { user_id: string }[] | null }) =>
+      canResolve ||
+      report.reporter_user_id === userId ||
+      (report.responders ?? []).some((x) => x.user_id === userId);
+    // Fotos del bucket privado: enlace firmado de 1 hora solo para quien puede ver el detalle.
+    const rutas = (data || []).flatMap((r) => (r.photo_path && puedeVer(r) ? [r.photo_path] : []));
+    const firmadas = new Map<string, string>();
+    if (rutas.length) {
+      const { data: urls } = await supabaseAdmin.storage.from('report-photos').createSignedUrls(rutas, 3600);
+      for (const u of urls ?? []) if (u.path && u.signedUrl) firmadas.set(u.path, u.signedUrl);
+    }
+
     const sanitizedReports = (data || []).map((report: any) => {
       const copy: Record<string, unknown> = { ...report };
-      const puedeVerDetalle =
-        canResolve ||
-        report.reporter_user_id === userId ||
-        (report.responders ?? []).some((x: { user_id: string }) => x.user_id === userId);
+      const puedeVerDetalle = puedeVer(report);
+      copy.photo_url = puedeVerDetalle && report.photo_path ? (firmadas.get(report.photo_path) ?? null) : null;
+      copy.has_photo = Boolean(report.photo_path);
+      delete copy.photo_path;
       if (!puedeVerDetalle) {
         copy.detail_hidden = Boolean(report.affected_name || report.location_detail);
         delete copy.affected_name;

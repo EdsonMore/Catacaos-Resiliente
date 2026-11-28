@@ -3,6 +3,9 @@ import { LogBox, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { NotificationHost } from '@/components/NotificationHost';
 import { Wordmark } from '@/components/Wordmark';
+import { SaverOverlay } from '@/components/SaverOverlay';
+import { useBatterySaverWatch } from '@/hooks/useBatterySaver';
+import { usePrefetchCriticalData } from '@/hooks/useData';
 import { cargarUrlBackend } from '@/api/client';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -74,6 +77,14 @@ async function refinarZona(session: Session, zonaPublicada: string) {
   if (zonaPublicada && zoneId !== zonaPublicada) {
     queryClient.clear();
   }
+}
+
+// Dentro del QueryClientProvider: guarda en el celular los datos críticos apenas hay red y vigila la
+// batería para activar el Modo Súper Ahorro.
+function Resiliencia() {
+  usePrefetchCriticalData();
+  const level = useBatterySaverWatch();
+  return <SaverOverlay level={level} />;
 }
 
 export default function RootLayout() {
@@ -153,6 +164,7 @@ export default function RootLayout() {
           <Stack.Screen name="mapa" options={{ headerShown: true, title: 'Mapa de la emergencia', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="albergues" options={{ headerShown: true, title: 'Albergues', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="panel" options={{ headerShown: true, title: 'Panel municipal', headerBackTitle: 'Atrás' }} />
+          <Stack.Screen name="acopio" options={{ headerShown: true, title: 'Agua, víveres y acopio', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="rios" options={{ headerShown: true, title: 'Ríos y quebradas', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="grupos/index" options={{ headerShown: true, title: 'Grupos de apoyo', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="grupos/[id]" options={{ headerShown: true, title: 'Grupo', headerBackTitle: 'Atrás' }} />
@@ -162,6 +174,7 @@ export default function RootLayout() {
           <Stack.Screen name="avisos" options={{ headerShown: true, title: 'Avisos', headerBackTitle: 'Atrás' }} />
         </Stack>
         <NotificationHost />
+        <Resiliencia />
       </SafeAreaProvider>
     </QueryClientProvider>
   );

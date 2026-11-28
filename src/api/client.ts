@@ -24,8 +24,10 @@ export async function cargarUrlBackend(): Promise<void> {
   }
 }
 
-// Sin timeout, un servidor inaccesible deja la petición colgada y nunca se usa la cola offline.
-const REQUEST_TIMEOUT_MS = 15_000;
+// Timeout corto: con la red saturada es mejor fallar rápido y guardar offline que dejar al vecino
+// esperando. El envío de la cola (/sync, hasta 50 reportes) tiene un margen mayor.
+const REQUEST_TIMEOUT_MS = 5_000;
+const SYNC_TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {
   constructor(
@@ -127,7 +129,9 @@ export async function request<T>(
   // 3. Ejecutar petición HTTP
   let res: Response;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutMs = path.startsWith('/sync') ? SYNC_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const inicio = Date.now();
   try {
     logger.debug('API_CLIENT', `Petición HTTP ${method} -> ${url}`);
     res = await fetch(url, {
@@ -135,7 +139,9 @@ export async function request<T>(
       ...options,
       headers,
     });
+    useAppStore.getState().reportLatency(Date.now() - inicio);
   } catch (netErr: unknown) {
+    useAppStore.getState().reportLatency(Date.now() - inicio, controller.signal.aborted);
     const netMsg = (netErr instanceof Error && netErr.message) || 'Error de conexión / Servidor inaccesible';
     logger.error('API_CLIENT', `Fallo de red en ${method} ${url}`, {
       status: 0,

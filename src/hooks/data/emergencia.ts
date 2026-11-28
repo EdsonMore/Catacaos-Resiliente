@@ -13,7 +13,8 @@ import {
 } from '@/api/endpoints';
 import { enqueue } from '@/offline/outbox';
 import { flushOutbox } from '@/offline/sync';
-import { useAppStore } from '@/store/app-store';
+import { selectNetQuality, useAppStore } from '@/store/app-store';
+import { uploadCompressed } from '@/utils/images';
 import type { ReportCategory, ResourceType, VulnerabilityReport, WaterLevel } from '@/types';
 import { generateUUID } from '@/utils/uuid';
 import { FRESH_LIVE_MS, FRESH_SLOW_MS, KEEP_LONG_MS, isNetworkError } from './shared';
@@ -150,9 +151,23 @@ export function useCreateReport() {
       location?: { lat: number; lng: number } | null;
       category: ReportCategory;
       waterLevel?: WaterLevel | null;
+      photoUri?: string | null;
     }) => {
-      const { zoneId, isOnline } = useAppStore.getState();
+      const state = useAppStore.getState();
+      const { zoneId, isOnline, userId } = state;
       if (!zoneId) throw new Error('Tu cuenta no tiene zona asignada.');
+
+      // La foto nunca demora un pedido de ayuda: solo se sube con buena señal y con tope de 15 s.
+      // Con señal débil, sin red o si falla, el reporte sale igual, sin foto.
+      let photo_path: string | null = null;
+      let photoSkipped = false;
+      if (input.photoUri) {
+        if (selectNetQuality(state) === 'good' && userId) {
+          const tope = new Promise<null>((r) => setTimeout(() => r(null), 15_000));
+          photo_path = await Promise.race([uploadCompressed('report-photos', input.photoUri, userId), tope]).catch(() => null);
+        }
+        photoSkipped = !photo_path;
+      }
 
       const payload = {
         zone_id: zoneId,
@@ -167,19 +182,20 @@ export function useCreateReport() {
         water_level: input.category === 'calle_inundada' ? (input.waterLevel ?? null) : null,
         // Se fija al capturar, no al sincronizar: el escalamiento cuenta desde que pasó.
         reported_at: new Date().toISOString(),
+        photo_path,
       };
 
       if (isOnline) {
         try {
           await createReport(payload);
-          return { queued: false };
+          return { queued: false, photoSkipped };
         } catch (error) {
           if (!isNetworkError(error)) throw error;
         }
       }
 
       await enqueue(generateUUID(), 'create_vulnerability_report', payload);
-      return { queued: true };
+      return { queued: true, photoSkipped };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['reports'] });

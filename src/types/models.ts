@@ -55,6 +55,8 @@ export interface VulnerabilityReport {
   waterLevel: E.WaterLevel | null;
   // Cuándo lo capturó el vecino (antes que createdAt si se envió sin señal).
   reportedAt: string;
+  photoUrl: string | null;
+  hasPhoto: boolean;
 }
 
 export interface CriticalResource {

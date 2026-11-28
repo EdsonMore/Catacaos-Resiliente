@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { ApiError } from '@/api/client';
-import type { DashboardReport, RiverLevel } from '@/api/endpoints';
+import type { DashboardReport, RiverLevel, SupplyKind } from '@/api/endpoints';
 import { AppButton } from '@/components/AppButton';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
@@ -9,7 +9,14 @@ import { EmptyState } from '@/components/EmptyState';
 import { HeatMap } from '@/components/HeatMap';
 import type { HeatData } from '@/components/heatMapHtml';
 import { Screen } from '@/components/Screen';
-import { useDashboard, useModerationQueue, usePublishAlert, usePublishRiverReading, useReviewContent } from '@/hooks/useData';
+import {
+  useDashboard,
+  useModerationQueue,
+  usePublishAlert,
+  usePublishRiverReading,
+  usePublishSupplyPoint,
+  useReviewContent,
+} from '@/hooks/useData';
 import { usePalette } from '@/hooks/usePalette';
 import {
   REPORT_CATEGORIES,
@@ -166,6 +173,7 @@ export default function Panel() {
 
       <PublicarAlerta />
       <RegistrarLecturaRio />
+      <PublicarPuntoAcopio />
       <Moderacion />
     </>
   );
@@ -365,6 +373,65 @@ function RegistrarLecturaRio() {
         label={registrar.isPending ? 'Registrando…' : 'Registrar lectura'}
         icon="water-outline"
         disabled={nombre.trim().length < 3 || fuente.trim().length < 3 || registrar.isPending}
+        onPress={enviar}
+      />
+    </Seccion>
+  );
+}
+
+// Punto de entrega de agua o víveres (o de acopio). Se guarda en los celulares para verse sin señal.
+function PublicarPuntoAcopio() {
+  const publicar = usePublishSupplyPoint();
+  const [kind, setKind] = useState<SupplyKind>('cisterna');
+  const [nombre, setNombre] = useState('');
+  const [direccion, setDireccion] = useState('');
+  const [horario, setHorario] = useState('');
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
+  const [fuente, setFuente] = useState('Municipalidad Distrital de Catacaos');
+  const [url, setUrl] = useState('');
+
+  const enviar = () =>
+    publicar.mutate(
+      {
+        kind,
+        name: nombre.trim(),
+        address: direccion.trim(),
+        schedule: horario.trim() || null,
+        notes: null,
+        lat: num(lat),
+        lng: num(lng),
+        source: fuente.trim(),
+        source_url: url.trim() || null,
+      },
+      {
+        onSuccess: () => {
+          setNombre('');
+          setDireccion('');
+          Alert.alert('Punto publicado', 'Los vecinos lo verán y quedará guardado en sus celulares.');
+        },
+        onError: (e) => Alert.alert('No se pudo publicar', (e as Error).message),
+      },
+    );
+
+  return (
+    <Seccion titulo="Publicar agua, víveres o acopio">
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        <Chip label="Cisterna" selected={kind === 'cisterna'} onPress={() => setKind('cisterna')} />
+        <Chip label="Víveres" selected={kind === 'viveres'} onPress={() => setKind('viveres')} />
+        <Chip label="Acopio" selected={kind === 'acopio'} onPress={() => setKind('acopio')} />
+      </View>
+      <Campo value={nombre} onChangeText={setNombre} placeholder="Nombre (Cisterna Plaza de Armas)" max={120} />
+      <Campo value={direccion} onChangeText={setDireccion} placeholder="Dirección exacta" max={200} />
+      <Campo value={horario} onChangeText={setHorario} placeholder="Horario (Lun a sáb, 7:00 a 12:00)" max={120} />
+      <Campo value={lat} onChangeText={setLat} placeholder="Latitud (opcional, ej. -5.26548)" numeric max={12} />
+      <Campo value={lng} onChangeText={setLng} placeholder="Longitud (opcional, ej. -80.67608)" numeric max={12} />
+      <Campo value={fuente} onChangeText={setFuente} placeholder="Fuente oficial" max={120} />
+      <Campo value={url} onChangeText={setUrl} placeholder="Enlace al comunicado (opcional)" max={300} />
+      <AppButton
+        label={publicar.isPending ? 'Publicando…' : 'Publicar punto'}
+        icon="basket-outline"
+        disabled={nombre.trim().length < 3 || direccion.trim().length < 3 || fuente.trim().length < 3 || publicar.isPending}
         onPress={enviar}
       />
     </Seccion>

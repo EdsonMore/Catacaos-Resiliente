@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { useAppStore } from '@/store/app-store';
 import { Linking } from 'react-native';
 
 export const normalizeText = (text: string) =>
@@ -28,6 +29,11 @@ export type PositionResult =
 export async function getRealPosition(): Promise<PositionResult> {
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== 'granted') return { status: 'denied' };
+  // Con batería baja no se enciende el GPS: basta la última posición conocida (si existe).
+  if (useAppStore.getState().batterySaver) {
+    const last = await Location.getLastKnownPositionAsync();
+    if (last) return { status: 'granted', lat: last.coords.latitude, lng: last.coords.longitude };
+  }
   const pos = await withTimeout(
     Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
     15000,

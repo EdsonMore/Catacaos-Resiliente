@@ -276,6 +276,7 @@ export interface Database {
           category: ReportCategory;
           water_level: WaterLevel | null;
           reported_at: string | null;
+          photo_path: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -299,6 +300,7 @@ export interface Database {
           category?: ReportCategory;
           water_level?: WaterLevel | null;
           reported_at?: string | null;
+          photo_path?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -322,6 +324,7 @@ export interface Database {
           category?: ReportCategory;
           water_level?: WaterLevel | null;
           reported_at?: string | null;
+          photo_path?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -795,6 +798,47 @@ export interface Database {
           details?: string | null;
           status?: 'pendiente' | 'mantenido' | 'retirado';
           reviewed_by_user_id?: string | null;
+        };
+        Relationships: [];
+      };
+
+      supply_points: {
+        Row: {
+          id: string;
+          zone_id: string;
+          kind: 'cisterna' | 'acopio' | 'viveres';
+          name: string;
+          address: string;
+          lat: number | null;
+          lng: number | null;
+          schedule: string | null;
+          notes: string | null;
+          active: boolean;
+          source: string;
+          source_url: string | null;
+          verified_at: string;
+          created_by_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          zone_id: string;
+          kind: 'cisterna' | 'acopio' | 'viveres';
+          name: string;
+          address: string;
+          lat?: number | null;
+          lng?: number | null;
+          schedule?: string | null;
+          notes?: string | null;
+          active?: boolean;
+          source: string;
+          source_url?: string | null;
+          verified_at?: string;
+          created_by_user_id?: string | null;
+        };
+        Update: {
+          active?: boolean;
+          verified_at?: string;
         };
         Relationships: [];
       };

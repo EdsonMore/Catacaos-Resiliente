@@ -74,6 +74,18 @@ Piezas transversales:
 
 > La base local se sigue llamando `barrio.db`, y la clave web `barrio_outbox_v1`, a propósito: renombrarlas dejaría huérfanos los reportes pendientes de los celulares que ya tienen la app instalada.
 
+### Infraestructura caída (luz, señal, 2G)
+
+| Pieza | Qué hace |
+|---|---|
+| `hooks/useBatterySaver.ts` + `components/SaverOverlay.tsx` | `expo-battery`: con menos de 15% o el modo ahorro del sistema, muestra una pantalla negra (#000, texto blanco 21:1) con lo vital. `lib/queryClient.ts` pausa los `refetchInterval`, `utils/location.ts` usa la última posición conocida y se apagan las ondas del botón de emergencia y las animaciones de los avisos |
+| `store/app-store.ts` → `selectNetQuality` + `components/SignalIndicator.tsx` | Semáforo: rojo sin red; amarillo con 2G/3G (`NetInfo.details.cellularGeneration`) o si una petición tardó más de 2,5 s o venció el timeout; verde cuando vuelve a responder en menos de 1,2 s |
+| `api/client.ts` | Timeout de 5 s (15 s para `/sync`) y medición de la latencia de cada petición |
+| `utils/sos.ts` | `expo-sms`: abre los mensajes con el SOS armado y la última posición conocida, sin encender el GPS. En web usa un enlace `sms:` |
+| `app/mapa.tsx` | Modo Lite: con señal débil, sin red o con poca batería, lista de puntos con su distancia en vez de Leaflet y los mosaicos |
+| `hooks/data/resiliencia.ts` → `usePrefetchCriticalData` | Apenas hay red descarga alertas, albergues, ríos y acopio y los guarda en SQLite, aunque el vecino no haya abierto esas pantallas |
+| `utils/images.ts` | `expo-image-manipulator`: reduce el ancho (1280 → 640 px) y la calidad (0.5 → 0.3) por pasos hasta pesar 200 KB o menos |
+
 ## 4. Base de datos (`supabase/migrations/0001_initial_schema_catacaos.sql`)
 
 | Tabla | Para qué |
@@ -94,6 +106,7 @@ Piezas transversales:
 | `river_readings` (0002) | Lecturas de ríos y quebradas: caudal, umbrales, nivel, fuente y hora |
 | `support_groups`, `group_members`, `group_posts` (0002) | Grupos privados por invitación, sin columnas de ubicación |
 | `pet_reports` (0002) | Mascotas perdidas y encontradas (coordenadas a 3 decimales, vencen a los 30 días) |
+| `supply_points` (0003) | Cisternas, entrega de víveres y centros de acopio, con fuente y horario |
 | `content_reports` (0002) | Denuncias; `fn_ocultar_por_reportes` oculta el contenido con 3 denuncias |
 
 Funciones y triggers clave:

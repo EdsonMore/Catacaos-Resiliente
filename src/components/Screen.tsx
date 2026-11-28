@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePalette } from '@/hooks/usePalette';
 import { AlertaTempranaBanner } from './AlertaTempranaBanner';
+import { SignalIndicator } from './SignalIndicator';
 
 type Props = {
   children: ReactNode;
@@ -60,6 +61,7 @@ export function Screen({
       edges={topInset ? ['top', 'left', 'right'] : ['left', 'right']}
       style={[styles.root, { backgroundColor: p.background }]}
     >
+      <SignalIndicator />
       <AlertaTempranaBanner />
       {body}
     </SafeAreaView>

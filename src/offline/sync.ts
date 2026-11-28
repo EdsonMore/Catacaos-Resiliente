@@ -83,6 +83,8 @@ export function useOfflineSync() {
     const unsubNetInfo = NetInfo.addEventListener((state) => {
       const online = !!state.isConnected && state.isInternetReachable !== false;
       useAppStore.getState().setOnline(online);
+      const gen = state.type === 'cellular' ? state.details?.cellularGeneration : null;
+      useAppStore.getState().setCellularSlow(gen === '2g' || gen === '3g');
     });
 
     const unsubStore = useAppStore.subscribe((state, prev) => {

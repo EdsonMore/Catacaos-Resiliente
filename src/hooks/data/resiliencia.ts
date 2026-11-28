@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createRiverReading,
@@ -6,6 +7,8 @@ import {
   listModeration,
   listRivers,
   listShelters,
+  listSupplyPoints,
+  createSupplyPoint,
   listWeatherAlerts,
   reviewContent,
   type BackendWeatherAlert,
@@ -115,4 +118,39 @@ export function useReviewContent() {
     mutationFn: (v: { type: ContentTarget; id: string; decision: 'mantener' | 'retirar' }) => reviewContent(v.type, v.id, v.decision),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['moderation'] }),
   });
+}
+
+// Puntos de acopio y cisternas: se guardan en el celular para verlos en modo avión.
+export function useSupplyPoints() {
+  const zoneId = useAppStore((s) => s.zoneId);
+  const token = useAppStore((s) => s.token);
+  return useQuery({
+    queryKey: ['supplyPoints', zoneId],
+    enabled: Boolean(zoneId && token),
+    queryFn: () => conCopiaOffline(`supply:${zoneId}`, listSupplyPoints),
+    staleTime: FRESH_SLOW_MS,
+    gcTime: KEEP_LONG_MS,
+  });
+}
+
+export function usePublishSupplyPoint() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: createSupplyPoint, onSuccess: () => qc.invalidateQueries({ queryKey: ['supplyPoints'] }) });
+}
+
+/**
+ * Al iniciar sesión (y cada vez que vuelve la red) se descargan alertas, albergues, ríos y acopio:
+ * así quedan guardados ANTES de que se caiga la señal, aunque el vecino nunca haya abierto esas pantallas.
+ */
+export function usePrefetchCriticalData() {
+  const qc = useQueryClient();
+  const zoneId = useAppStore((s) => s.zoneId);
+  const isOnline = useAppStore((s) => s.isOnline);
+  useEffect(() => {
+    if (!zoneId || !isOnline) return;
+    void qc.prefetchQuery({ queryKey: ['alerts', zoneId], queryFn: () => conCopiaOffline(`alerts:${zoneId}`, listWeatherAlerts) });
+    void qc.prefetchQuery({ queryKey: ['shelters', zoneId], queryFn: () => conCopiaOffline(`shelters:${zoneId}`, listShelters) });
+    void qc.prefetchQuery({ queryKey: ['rivers'], queryFn: () => conCopiaOffline('rivers', listRivers) });
+    void qc.prefetchQuery({ queryKey: ['supplyPoints', zoneId], queryFn: () => conCopiaOffline(`supply:${zoneId}`, listSupplyPoints) });
+  }, [qc, zoneId, isOnline]);
 }
