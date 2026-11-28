@@ -185,11 +185,13 @@ export function buildCrisisMapHtml(center: Coords, initialPoints: CrisisPoint[] 
     html,body,#map{height:100%;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;background:#FBF7F1}
     .leaflet-control-zoom{border:none !important;box-shadow:0 3px 10px rgba(19,46,102,.18) !important;border-radius:12px !important;overflow:hidden}
     .leaflet-control-zoom a{color:#132E66 !important;font-weight:700 !important}
-    .leg{position:absolute;left:10px;bottom:10px;z-index:999;background:rgba(255,255,255,.95);border-radius:12px;padding:7px 11px;font-size:11px;font-weight:600;color:#132E66;box-shadow:0 2px 8px rgba(19,46,102,.16);border:1px solid #EAE3D8;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:78%}
+    /* Zoom táctil de 44 px (Leaflet trae 30 px), también con la clase leaflet-touch. */
+    .leaflet-touch .leaflet-control-zoom a,.leaflet-control-zoom a{width:44px !important;height:44px !important;line-height:44px !important;font-size:24px !important}
+    .leg{position:absolute;left:10px;top:10px;z-index:999;background:rgba(255,255,255,.95);border-radius:12px;padding:7px 11px;font-size:11px;font-weight:600;color:#132E66;box-shadow:0 2px 8px rgba(19,46,102,.16);border:1px solid #EAE3D8;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:78%}
     .leg-item{display:inline-flex;align-items:center;gap:5px}
     .dot{display:inline-block;width:9px;height:9px;border-radius:50%}
     .vacio{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:999;background:rgba(255,255,255,.96);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;color:#5E6B82;box-shadow:0 3px 12px rgba(19,46,102,.18);display:none;white-space:nowrap}
-    .pin-wrap{display:flex;align-items:center;justify-content:center;position:relative;width:38px;height:38px;cursor:pointer}
+    .pin-wrap{display:flex;align-items:center;justify-content:center;position:relative;width:48px;height:48px;cursor:pointer}
     .pin-core{width:28px;height:28px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 3px 8px rgba(19,46,102,.32);display:flex;align-items:center;justify-content:center;transition:transform .18s ease,box-shadow .18s ease;pointer-events:none}
     .pin-core svg{pointer-events:none}
     .pin-wrap:hover .pin-core{transform:scale(1.14)}
@@ -286,8 +288,8 @@ export function buildCrisisMapHtml(center: Coords, initialPoints: CrisisPoint[] 
       return L.divIcon({
         className: '',
         html: html,
-        iconSize: [38, 38],
-        iconAnchor: [19, 19]
+        iconSize: [48, 48],
+        iconAnchor: [24, 24]
       });
     }
 
@@ -357,7 +359,7 @@ export function buildCrisisMapHtml(center: Coords, initialPoints: CrisisPoint[] 
       if (!latlng || !currentPoints.length) return null;
       var clickPt = map.latLngToContainerPoint(latlng);
       var best = null;
-      var bestDist = 26; // radio generoso de 26px alrededor del centro del marcador
+      var bestDist = 30; // radio generoso de 30px alrededor del centro del marcador (dedo de adulto mayor)
       for (var i = 0; i < currentPoints.length; i++) {
         var p = currentPoints[i];
         var mPt = map.latLngToContainerPoint([p.lat, p.lng]);

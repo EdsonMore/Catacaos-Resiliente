@@ -167,7 +167,7 @@ export default function Reportar() {
   };
 
   return (
-    <Screen>
+    <Screen topInset={false}>
       <Text style={[styles.titulo, { color: p.text }]}>Reportar una emergencia</Text>
       <Text style={[styles.label, { color: p.text }]}>¿Qué está pasando?</Text>
       <View style={styles.categorias}>

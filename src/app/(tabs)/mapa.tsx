@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
@@ -41,8 +41,12 @@ export default function Mapa() {
   const [forzarMapa, setForzarMapa] = useState(false);
   const lite = (calidadRed !== 'good' || ahorro) && !forzarMapa;
 
-  const guardadaCoords: Coords | null = guardada ? { lat: guardada.lat, lng: guardada.lng } : null;
-  const yo = gps ?? guardadaCoords;
+  // Memorizado por coordenadas: un objeto nuevo en cada render haría que el mapa volviera a
+  // centrarse en el vecino cada vez que toca un pin (CrisisMap reenvía la ubicación al cambiar).
+  const gLat = gps?.lat ?? guardada?.lat;
+  const gLng = gps?.lng ?? guardada?.lng;
+  const yo: Coords | null = useMemo(() => (gLat != null && gLng != null ? { lat: gLat, lng: gLng } : null), [gLat, gLng]);
+  const [focoUsuario, setFocoUsuario] = useState(0);
   const center = (yo && serviceAreaAt(yo)?.center) || DEFAULT_CENTER;
   const salud = useHealthCenters(yo ?? DEFAULT_CENTER);
 
@@ -82,6 +86,28 @@ export default function Mapa() {
       if (pos.status === 'granted') setGps({ lat: pos.lat, lng: pos.lng });
     } catch {
       // Sin GPS: se queda con la ubicación guardada.
+    } finally {
+      setBuscandoGps(false);
+    }
+  };
+
+  // Botón "Mi ubicación": GPS real y centra el mapa. Sin permiso, centra en la ubicación guardada.
+  const centrarEnMi = async () => {
+    setBuscandoGps(true);
+    try {
+      const pos = await getRealPosition();
+      if (pos.status === 'granted') {
+        setGps({ lat: pos.lat, lng: pos.lng });
+      } else {
+        Alert.alert(
+          'Sin permiso de ubicación',
+          yo ? 'Te mostramos tu ubicación guardada. Activa el GPS para ver dónde estás ahora.' : 'Activa el GPS en los ajustes del celular.',
+        );
+        if (!yo) return;
+      }
+      setFocoUsuario((n) => n + 1);
+    } catch {
+      Alert.alert('No pudimos leer tu GPS', 'Sal a un lugar abierto e inténtalo otra vez.');
     } finally {
       setBuscandoGps(false);
     }
@@ -145,7 +171,11 @@ export default function Mapa() {
             points={puntos}
             selectedId={seleccion}
             userLocation={yo}
-            onPointPress={(id) => setSeleccion(id)}
+            userFocusTrigger={focoUsuario}
+            onPointPress={(id) => {
+              setVerCercanos(false);
+              setSeleccion(id);
+            }}
             onMapClear={() => setSeleccion(null)}
           />
         )}
@@ -169,6 +199,17 @@ export default function Mapa() {
             <Text style={styles.fabTexto}>Reportar</Text>
           </Pressable>
         </View>
+        {lite ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Centrar el mapa en mi ubicación"
+            onPress={centrarEnMi}
+            disabled={buscandoGps}
+            style={({ pressed }) => [styles.ubicarme, pressed && { opacity: 0.85 }]}
+          >
+            {buscandoGps ? <ActivityIndicator color={colors.azul} /> : <Ionicons name="locate" size={28} color={colors.azul} />}
+          </Pressable>
+        )}
       </View>
 
       {reporte ? (
@@ -264,8 +305,24 @@ const styles = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderRadius: radius.md, padding: 12, marginBottom: 8, backgroundColor: colors.blanco },
   punto: { width: 16, height: 16, borderRadius: 8 },
   filaTexto: { flex: 1, fontFamily: fonts.semiBold, fontSize: 18 },
-  // Columna a la derecha, por encima del zoom y la atribución de Leaflet (~90 px desde abajo).
-  fabs: { position: 'absolute', right: 12, bottom: 112, alignItems: 'flex-end', gap: 12 },
+  // Acciones abajo a la izquierda; la derecha queda para el zoom de Leaflet y "Mi ubicación".
+  fabs: { position: 'absolute', left: 12, bottom: 12, alignItems: 'flex-start', gap: 12 },
+  // Justo encima del zoom (2 botones de 44 px + margen + atribución ≈ 125 px desde abajo).
+  ubicarme: {
+    position: 'absolute',
+    right: 10,
+    bottom: 136,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.blanco,
+    borderWidth: 2,
+    borderColor: colors.azul,
+    ...shadow,
+    elevation: 8,
+  },
   fab: {
     flexDirection: 'row',
     alignItems: 'center',

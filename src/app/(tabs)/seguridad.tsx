@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { AppButton } from '@/components/AppButton';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Screen } from '@/components/Screen';
@@ -11,7 +13,7 @@ import { queryClient } from '@/lib/queryClient';
 import { logger } from '@/utils/logger';
 import { usePalette } from '@/hooks/usePalette';
 import { useAppStore } from '@/store/app-store';
-import { useMySavedLocation, useOutboxPending, useZones } from '@/hooks/useData';
+import { useMyAvatar, useMySavedLocation, useOutboxPending, useUpdateAvatar, useZones } from '@/hooks/useData';
 import { flushOutbox } from '@/offline/sync';
 import type { IconName } from '@/i18n/icons';
 import { colors, fonts, radius, shadow, spacing } from '@/theme';
@@ -66,6 +68,21 @@ export default function Perfil() {
     .toUpperCase();
   const emergenciaActiva = simulatedEmergency || serverEmergency;
 
+  const { data: avatarUrl } = useMyAvatar();
+  const actualizarFoto = useUpdateAvatar();
+  const cambiarFoto = async () => {
+    const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permiso.granted) {
+      Alert.alert('Sin permiso', 'Activa el acceso a tus fotos para poner una foto de perfil.');
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
+    if (res.canceled || !res.assets[0]) return;
+    actualizarFoto.mutate(res.assets[0].uri, {
+      onError: (e) => Alert.alert('No se pudo cambiar la foto', e instanceof Error ? e.message : 'Inténtalo con mejor señal.'),
+    });
+  };
+
   const handleLogout = async () => {
     // Evita que consultas en curso salgan sin token mientras se cierra la sesión.
     await queryClient.cancelQueries();
@@ -102,6 +119,10 @@ export default function Perfil() {
         <Text style={[styles.titulo, { color: p.text }]}>Mi Seguridad</Text>
       </View>
 
+      <View style={{ marginBottom: spacing.md }}>
+        <AppButton label="Reportar emergencia" variant="danger" icon="alert-circle-outline" onPress={() => router.push('/reportar')} />
+      </View>
+
       <View style={hub.grid}>
         {ACCESOS.map((a) => (
           <Pressable
@@ -121,9 +142,26 @@ export default function Perfil() {
 
       <Card>
         <View style={styles.usuarioRow}>
-          <View style={[styles.avatar, { backgroundColor: colors.azul }]}>
-            <Text style={styles.avatarText}>{initials || 'V'}</Text>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={avatarUrl ? 'Cambiar mi foto de perfil' : 'Poner una foto de perfil'}
+            onPress={cambiarFoto}
+            disabled={actualizarFoto.isPending}
+            hitSlop={8}
+          >
+            <View style={[styles.avatar, { backgroundColor: colors.azul, overflow: 'hidden' }]}>
+              {actualizarFoto.isPending ? (
+                <ActivityIndicator color={colors.blanco} />
+              ) : avatarUrl ? (
+                <Image source={{ uri: avatarUrl }} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
+              ) : (
+                <Text style={styles.avatarText}>{initials || 'V'}</Text>
+              )}
+            </View>
+            <View style={hub.camara}>
+              <Ionicons name="camera" size={14} color={colors.blanco} />
+            </View>
+          </Pressable>
           <View style={styles.usuarioInfo}>
             <Text style={[styles.nombre, { color: p.text }]} numberOfLines={1}>
               {userFullName}
@@ -263,4 +301,18 @@ const hub = StyleSheet.create({
     ...shadow,
   },
   tileText: { fontFamily: fonts.bold, fontSize: 18, textAlign: 'center' },
+  // Insignia de cámara: indica que el avatar se puede tocar.
+  camara: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.rojo,
+    borderWidth: 2,
+    borderColor: colors.blanco,
+  },
 });

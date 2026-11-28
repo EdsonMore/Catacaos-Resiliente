@@ -5,6 +5,39 @@ import { useAppStore } from '@/store/app-store';
 import { isWithinServiceArea } from '@/utils/geo';
 import { CATALOG, FRESH_SLOW_MS } from './shared';
 import { listPending } from '@/offline/outbox';
+import { uploadCompressed } from '@/utils/images';
+
+// Foto de perfil: se lee y se guarda directo en public.users (RLS: solo la fila propia).
+export function useMyAvatar() {
+  const userId = useAppStore((s) => s.userId);
+  return useQuery({
+    queryKey: ['avatar', userId],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('users').select('avatar_url').eq('id', userId!).single();
+      if (error) throw error;
+      return (data?.avatar_url as string | null) ?? null;
+    },
+    staleTime: FRESH_SLOW_MS,
+  });
+}
+
+// ponytail: cada cambio sube un archivo nuevo y el anterior queda en el bucket; borrarlo si el espacio importa.
+export function useUpdateAvatar() {
+  const qc = useQueryClient();
+  const userId = useAppStore((s) => s.userId);
+  return useMutation({
+    mutationFn: async (uri: string) => {
+      if (!userId) throw new Error('Inicia sesión para cambiar tu foto');
+      const path = await uploadCompressed('avatars', uri, userId);
+      const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+      const { error } = await supabase.from('users').update({ avatar_url: url }).eq('id', userId);
+      if (error) throw new Error('No se pudo guardar la foto en tu perfil');
+      return url;
+    },
+    onSuccess: (url) => qc.setQueryData(['avatar', userId], url),
+  });
+}
 
 export interface SavedUserLocation {
   lat: number;

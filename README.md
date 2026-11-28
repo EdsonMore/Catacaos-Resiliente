@@ -99,7 +99,7 @@ Cuando se publica un aviso **naranja o rojo** del SENAMHI para Catacaos, aparece
 | **Mapa** (`/mapa`) | Vista central: reportes, albergues y salud con filtros, botón flotante **Reportar** y *Ver centros de salud cercanos*. Con mala señal pasa a Mapa Lite |
 | **Mi Seguridad** (`/seguridad`) | Accesos a albergues, ríos, agua y víveres, grupos, mascotas, recursos y ayudar a un vecino, más la cuenta y el modo sin señal |
 
-`/reportar` sigue siendo una ruta dentro de las pestañas (oculta de la barra). Se abre desde el botón flotante del mapa, desde Inicio y desde Emergencia.
+`/reportar` es una pantalla del Stack raíz (con botón Atrás), no una pestaña. Se abre desde el botón flotante del mapa, desde Mi Seguridad y desde Emergencia.
 
 ---
 
@@ -160,7 +160,7 @@ Ese archivo crea en un solo paso:
 - las alertas SENAMHI, los albergues y los recursos críticos;
 - los avisos en tiempo real y la sincronización offline.
 
-Después ejecuta `supabase/migrations/0002_datos_oficiales_y_comunidad.sql`, que suma ríos, grupos, mascotas y moderación y **borra los datos de ejemplo**, y luego `0003_acopio_y_fotos.sql`, que agrega los puntos de acopio y las fotos de reportes.
+Después ejecuta `supabase/migrations/0002_datos_oficiales_y_comunidad.sql`, que suma ríos, grupos, mascotas y moderación y **borra los datos de ejemplo**, luego `0003_acopio_y_fotos.sql`, que agrega los puntos de acopio y las fotos de reportes, y por último `0004_avatars.sql`, que crea el bucket de fotos de perfil.
 
 > **Datos de la emergencia:** `supabase/seeds/datos_oficiales_2026-11-28.sql` trae el aviso SENAMHI, el río Chira, las quebradas y el refugio San Pablo I. **Confirma cada cifra con su fuente y completa los enlaces antes de ejecutarlo.** Lo recomendable es cargar estos datos desde el panel municipal, que exige la fuente.
 

@@ -28,7 +28,7 @@ export async function compressForUpload(uri: string): Promise<{ uri: string; byt
 }
 
 /** Comprime y sube a un bucket, en la carpeta del vecino. Devuelve la ruta dentro del bucket. */
-export async function uploadCompressed(bucket: 'pet-photos' | 'report-photos', uri: string, userId: string): Promise<string> {
+export async function uploadCompressed(bucket: 'pet-photos' | 'report-photos' | 'avatars', uri: string, userId: string): Promise<string> {
   const { bytes } = await compressForUpload(uri);
   const path = `${userId}/${generateUUID()}.jpg`;
   const { error } = await supabase.storage.from(bucket).upload(path, bytes, { contentType: 'image/jpeg' });
